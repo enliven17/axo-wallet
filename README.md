@@ -63,6 +63,16 @@ The signature covers the network ID, vault address, recipient, amount in stroops
 
 The [integration test](web/smoke.ts) created a vault, deposited 100 test XLM, checked rejection of a tampered signature in simulation and completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/f18a9f9b6a764cef5d4b88f80f7b42ea3e7755e00d80e83a01f14e67abb41c7f). The final balance was 99 XLM. Testnet resets can erase this record. On Android, the native signer completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/3e6612a216f01fd1f352f2f5ecb4330ecf76a93a5a9dc778f7d9e36a37acfb41) from an imported public test vector. Re-deriving the vault found the same 99 XLM balance. Never use a public test phrase for personal funds. Live subscription login and chat still need end-to-end verification.
 
+## Passkeys on Android
+
+**Settings > Security and recovery > Unlock Axo** enables a passkey for this installation. Choose the **Axo Unlock** credential. The Android screen lock remains available if the provider is unavailable. Disabling unlock leaves the provider's credential in place. Existing contracts keep their payment rules.
+
+**Create vault > Require a passkey** permanently enables two signatures for withdrawals from a new Testnet vault. Save the **Axo Vault** passkey with a compatible credential provider, then verify it before deploying. Keep access to that provider. Neither recovery words nor an encrypted Axo file can replace this credential. There is no passkey rotation or reset in this version.
+
+[The hybrid contract](vault/src/passkey.rs) checks a WebAuthn ES256 assertion over the SHA-256 digest of the same nonce-bound payment signed by ML-DSA-44. It checks the Android signing origin, RP ID hash, challenge, type, presence and verification flags. Passkeys use conventional P-256 cryptography. The post-quantum signature comes from ML-DSA-44. Only the public point is stored for passkey verification.
+
+The [Testnet integration test](web/hybrid-smoke.ts) uses a synthetic authenticator. It rejected invalid signatures, missing user verification and an incorrect origin before a [successful transfer](https://stellar.expert/explorer/testnet/tx/101229c5652003bdff62a9211c161a2cfaa0497efc14a9b96bea0070cb0c028b). Physical provider enrollment and synchronization still need testing. The test build pins the current APK signing certificate in Android, the contract and [Digital Asset Links](docs/.well-known/assetlinks.json). A different signing certificate requires updating all three and deploying a compatible vault. Use only test funds.
+
 ## Recovery and signing
 
 Create a new wallet, record the 24 English words in numbered order and verify three words. Use **Settings > Security and recovery** to view them again or save an encrypted .axo file. Keep the file and its password separately. Choose **Import wallet** on a fresh installation. Existing installations keep their original keys. Pre-0.4 wallets use 64 random bytes and require a file backup after vault creation. Never uninstall before testing a backup on another device.
@@ -82,13 +92,14 @@ cd web
 npm ci
 npx vitest run src/contacts.test.ts
 npm test
+node hybrid-smoke.ts
 cd ..
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
 The test uses ephemeral keys and Friendbot. On Windows use `gradlew.bat assembleRelease`. Find the universal APK under `app/build/outputs/apk/release/`. Vite alone renders a non-signing preview with sample data.
 
-For contract changes use Stellar CLI 30, Rust 1.98.1 and the wasm32v1-none target. Run `stellar contract build` inside `vault` and copy `target/wasm32v1-none/release/axo.wasm` to `web/public` before rebuilding Android.
+For contract changes use Stellar CLI 30, Rust 1.98.1 and the wasm32v1-none target. Run `stellar contract build` inside `vault` and copy `target/wasm32v1-none/release/axo.wasm` to `web/public` before rebuilding Android. Build the second variant with `stellar contract build --features hybrid` and copy its output to `web/public/hybrid.wasm`. Keep the original deployed Wasm hashes available when changing code.
 
 Run `python -m http.server 4173 --directory docs --bind 127.0.0.1` to preview the [landing page](http://127.0.0.1:4173/). GSAP and Lenis are served locally. The WebGL background uses point sprites and respects reduced motion.
 
