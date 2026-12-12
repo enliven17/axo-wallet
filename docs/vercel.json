@@ -1,3 +1,10 @@
 {
- "redirects":[{"source":"/:path*","has":[{"type":"host","value":"www.axowallet.xyz"}],"destination":"https://axowallet.xyz/:path*","permanent":true}]
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.axowallet.xyz" }],
+      "destination": "https://axowallet.xyz/:path*",
+      "permanent": true
+    }
+  ]
 }

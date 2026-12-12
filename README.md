@@ -20,7 +20,7 @@ Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hack
   <img src="brand/screens/activity.png" width="24%" alt="Searchable local activity">
 </p>
 
-These screens come from the Android emulator running v0.3.0. The website also includes an illustrative payment walkthrough.
+The Android captures show v0.3.1. The contact example below shows the v0.3.0 flow. The website also includes an illustrative payment walkthrough.
 
 ## Try a transfer
 
