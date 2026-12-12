@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { Flow } from "./Flow";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -18,12 +19,26 @@ import {
   RefreshCw,
   Check,
   ChevronRight,
+  ChevronLeft,
+  MessageSquare,
+  Users,
+  Pencil,
+  LockKeyhole,
+  Info,
+  LoaderCircle,
+  Link2,
+  FileText,
+  Trash2,
+  CircleAlert,
+  Landmark,
+  Fingerprint,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { StrKey } from "@stellar/stellar-sdk";
+import { key, validContact, paymentRequest, type Contact } from "./contacts";
 import { account, units } from "./chain";
 import "@fontsource-variable/manrope/index.css";
-import "@fontsource-variable/nunito/index.css";
+
 import "./style.css";
 const bridge = (window as any).Axo;
 const store = localStorage;
@@ -34,14 +49,36 @@ const axo = account(
     : Uint8Array.from(atob(bridge.seed()), (c) => c.charCodeAt(0)),
 );
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-5);
-const face = <img src="./axo.svg" width="38" />;
+const face = <img src="./axo.svg" width="34" alt="" />;
 const providers = ["codex", "claude"];
+const names: Record<string, string> = { codex: "ChatGPT", claude: "Claude" };
+const tabs = ["Wallet", "Activity", "Axo AI", "Contacts", "Settings"];
+const money = (n: number) =>
+  n.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 7,
+  });
+const logo = (
+  <span className="coin">
+    <img src="./stellar.svg" alt="" />
+  </span>
+);
 function App() {
+  const [filter, selectFilter] = useState("All");
+  const [receipt, select] = useState<string[]>([]);
+
+  const [syncing, sync] = useState(false);
+  const [stale, offline] = useState(false);
+  const [notice, notify] = useState("");
+  const [auth, setAuth] = useState(false);
+  const [origin, setOrigin] = useState("");
+
+  const [accepted, accept] = useState(false);
   const [query, search] = useState("");
   const [id, setId] = useState<string>(demo ? "" : store.vault || "");
   const [tab, go] = useState("Wallet"),
     [sheet, open] = useState(""),
-    [hidden, hide] = useState(false);
+    [hidden, hide] = useState(store.hide === "1");
   const [busy, work] = useState(""),
     [error, warn] = useState(""),
     [amount, sum] = useState(""),
@@ -55,15 +92,130 @@ function App() {
   const [messages, chat] = useState<string[]>([]),
     [input, type] = useState(""),
     [access, allow] = useState(false);
-  const [provider, choose] = useState("codex"),
+  const [provider, choose] = useState<string>(store.provider || "codex"),
     [stage, status] = useState(""),
     [code, enter] = useState("");
   useEffect(() => {
-    if (id) refresh().catch(() => warn("Offline, showing saved balance"));
+    if (id) refresh();
   }, []);
   const connected = bridge?.connected(provider);
+  const [contacts, setContacts] = useState<Contact[]>(() =>
+    JSON.parse(store.contacts || "[]"),
+  );
+  const [editing, edit] = useState<Contact>();
+  const [person, setPerson] = useState("");
+  const [accountId, setAccountId] = useState("");
+  const [contactSearch, find] = useState("");
+  const [returnTo, returnAfter] = useState("");
+  const recipient = contacts.find((c) => c.address === to);
+  function editContact(c?: Contact, from = "", prefill = "") {
+    edit(c);
+    setPerson(c?.name || "");
+    setAccountId(c?.address || prefill);
+    returnAfter(from);
+    modal(c ? "Edit contact" : "New contact");
+  }
+  function saveContact(remove = false) {
+    const clean = {
+      name: person.trim().replace(/\s+/g, " "),
+      address: accountId.trim(),
+    };
+    if (!remove) {
+      const error = validContact(contacts, clean, id, editing);
+      if (error) return warn(error);
+    }
+    const list = contacts.filter((c) => c !== editing);
+    if (!remove) list.push(clean);
+    list.sort((a, b) => a.name.localeCompare(b.name));
+    try {
+      store.contacts = JSON.stringify(list);
+    } catch {
+      return warn("Unable to save contacts. Check device storage.");
+    }
+    setContacts(list);
+    find("");
+    if (returnTo === "Send" && !remove) dest(clean.address);
+    modal(returnTo);
+    notify(remove ? "Contact deleted" : "Contact saved");
+  }
+  function useContact(c: Contact, pick: boolean) {
+    if (!id) return setup();
+    if (!pick) {
+      sum("");
+      setOrigin("");
+    }
+    dest(c.address);
+    modal("Send");
+  }
+  function directory(pick = false) {
+    const matches = contacts.filter(
+      (c) =>
+        key(c.name).includes(key(contactSearch)) ||
+        c.address.includes(contactSearch.trim().toUpperCase()),
+    );
+    return (
+      <>
+        <label className="search">
+          <Search />
+          <input
+            value={contactSearch}
+            onChange={(e) => find(e.target.value)}
+            placeholder="Search name or address"
+          />
+          {contactSearch && (
+            <button aria-label="Clear search" onClick={() => find("")}>
+              <X />
+            </button>
+          )}
+        </label>
+        <p>Saved on this device. Tap a name to send XLM.</p>
+        {matches.length ? (
+          <div className="group">
+            {matches.map((c) => (
+              <div className="person" key={c.address}>
+                <button className="row" onClick={() => useContact(c, pick)}>
+                  <span className="icon">{c.name[0].toUpperCase()}</span>
+                  <span>
+                    {c.name}
+                    <small>{short(c.address)}</small>
+                  </span>
+                  {pick && <ChevronRight />}
+                </button>
+                {!pick && (
+                  <button
+                    aria-label={"Edit " + c.name}
+                    onClick={() => editContact(c)}
+                  >
+                    <Pencil />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="empty">
+            <Users />
+            <b>{contacts.length ? "No matches" : "No contacts yet"}</b>
+            <small>
+              {contacts.length
+                ? "Try a different name or address."
+                : "Save a name and Stellar address to use in payments and chat."}
+            </small>
+          </div>
+        )}
+        <button
+          className="primary addPerson"
+          onClick={() => editContact(undefined, pick ? "Send" : "")}
+        >
+          <Plus />
+          New contact
+        </button>
+      </>
+    );
+  }
   function modal(s: string) {
     warn("");
+    notify("");
     open(s);
   }
   async function task(label: string, fn: () => Promise<void>) {
@@ -73,18 +225,36 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      warn(String(e).slice(0, 180));
+      const detail = String(e).replace(/^Error: /, "");
+      warn(
+        detail.startsWith("Status unknown")
+          ? detail + " Check before retrying."
+          : detail.includes("Failed to fetch")
+            ? "Connection lost. Check your balance before retrying."
+            : detail.slice(0, 180),
+      );
     } finally {
       work("");
     }
   }
   async function refresh(v = id) {
-    const b = await axo.balance(v);
-    store.balance = b;
-    setBal(b);
+    if (syncing) return;
+    sync(true);
+    try {
+      const b = await axo.balance(v);
+      store.balance = b;
+      setBal(b);
+      offline(false);
+    } catch {
+      offline(true);
+    } finally {
+      sync(false);
+    }
   }
-  function record(label: string, n: string, hash: string) {
-    const next = [[label, n, hash, new Date().toLocaleString()], ...items];
+  function record(label: string, n: string, hash: string, address = "") {
+    const entry = [label, n, hash, new Date().toLocaleString(), address];
+    select(entry);
+    const next = [entry, ...items];
     store.items = JSON.stringify(next);
     setItems(next);
   }
@@ -102,8 +272,8 @@ function App() {
       }
       work("Funding vault…");
       const r = await axo.fund(v);
-      record("Testnet faucet", "+100", r.hash);
-      modal("");
+      record("Testnet deposit", "+100", r.hash, axo.payer);
+      modal("Funds added");
       await refresh(v);
     });
   }
@@ -116,13 +286,18 @@ function App() {
         throw Error("Check recipient and balance.");
       modal("Review transfer");
     } catch (e) {
-      warn(String(e));
+      warn(String(e).replace(/^Error: /, ""));
     }
   }
   function send() {
     task("Signing & submitting…", async () => {
       const r = await axo.send(id, to, amount);
-      record("Sent to " + short(to), "−" + amount, r.hash);
+      record(
+        "Sent to " + (recipient?.name || short(to)),
+        "−" + amount,
+        r.hash,
+        to,
+      );
       sum("");
       dest("");
       modal("Sent");
@@ -135,15 +310,22 @@ function App() {
       const m = e.reply.match(/^PAY (\d+(?:\.\d+)?) ([CG][A-Z2-7]{55})$/m);
       chat((old) => [
         ...old,
-        m ? "Check the details before signing." : e.reply,
+        m
+          ? access && id
+            ? "Review the payment draft before signing."
+            : "Enable wallet access to draft a payment."
+          : e.reply,
       ]);
-      if (m && access) {
+      if (m && access && id) {
+        setOrigin("Axo AI");
         sum(m[1]);
         dest(m[2]);
         modal("Send");
       }
     } else {
+      if (e.stage === "done" || e.stage === "error") setAuth(false);
       if (e.stage === "done") {
+        enter("");
         allow(false);
         chat([]);
       }
@@ -157,14 +339,57 @@ function App() {
               : e.stage,
       );
       if (e.stage === "error") {
+        if (busy === "Thinking…")
+          chat((old) => [
+            ...old,
+            "I couldn’t reach the provider. Please try again.",
+          ]);
         work("");
         warn("Provider error. Check sign-in and network.");
       }
-      if (e.stage === "done") modal("");
+      if (e.stage === "done" && sheet === "AI accounts") modal("");
     }
   };
   function ask() {
-    if (!input.trim() || busy) return;
+    if (!input.trim() || busy || auth) return;
+    if (/S[A-Z2-7]{55}/.test(input)) {
+      warn("Remove the secret key before sending.");
+      return;
+    }
+    const request = paymentRequest(input);
+    if (
+      request &&
+      !StrKey.isValidContract(request.recipient.toUpperCase()) &&
+      !StrKey.isValidEd25519PublicKey(request.recipient.toUpperCase())
+    ) {
+      if (!access) {
+        permission();
+        return;
+      }
+      const c = contacts.find((c) => key(c.name) === request.recipient);
+      if (!c) {
+        warn("No exact contact match. Check the saved name in Contacts.");
+        return;
+      }
+      type("");
+      warn("");
+      sum(request.amount);
+      dest(c.address);
+      setOrigin("Axo AI");
+      try {
+        if (
+          c.address === id ||
+          units(request.amount) > BigInt(Math.round(bal * 1e7))
+        )
+          throw Error("Check recipient and balance.");
+        if (stale) throw Error("Refresh the balance before sending.");
+        modal("Review transfer");
+      } catch (e) {
+        modal("Send");
+        warn(String(e).replace(/^Error: /, ""));
+      }
+      return;
+    }
     if (!connected) {
       modal("AI accounts");
       return;
@@ -197,397 +422,1026 @@ function App() {
     window.scrollTo(0, 0);
     search("");
   }, [tab]);
+  const sending = !!busy && busy !== "Thinking…";
+  const name = names[provider];
+  function back() {
+    if (sending) return true;
+    if (sheet) {
+      modal(
+        sheet === "Review transfer" || sheet === "Choose contact"
+          ? "Send"
+          : sheet === "Delete contact"
+            ? "Edit contact"
+            : sheet === "New contact"
+              ? returnTo
+              : "",
+      );
+      return true;
+    }
+    if (tab !== "Wallet") {
+      go("Wallet");
+      return true;
+    }
+    return false;
+  }
+  useEffect(() => {
+    (window as any).axoBack = back;
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") back();
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  });
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => notify(""), 2300);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    if (tab === "Axo AI" && messages.length)
+      window.scrollTo(0, document.body.scrollHeight);
+  }, [messages, tab]);
+  useEffect(() => {
+    document.body.style.overflow = sheet ? "hidden" : "";
+    if (sheet)
+      document
+        .querySelector<HTMLButtonElement>(".sheet header button")
+        ?.focus({ preventScroll: true });
+  }, [sheet]);
+  function copy(value: string) {
+    navigator.clipboard
+      .writeText(value)
+      .then(() => notify("Copied to clipboard"))
+      .catch(() => warn("Press and hold the address to copy it."));
+  }
+  function startSend() {
+    sum("");
+    dest("");
+    setOrigin("");
+    modal(id ? "Send" : "Create vault");
+  }
+  function setup() {
+    accept(false);
+    modal(id ? "Add funds" : "Create vault");
+  }
+  function showBalance() {
+    hide(!hidden);
+
+    store.hide = hidden ? "0" : "1";
+  }
+  function permission() {
+    if (access) {
+      allow(false);
+      chat([]);
+      notify("Wallet access off");
+    } else if (!id) setup();
+    else modal("Wallet access");
+  }
+  const balance = hidden ? "Hidden" : money(bal);
   const rows = items
     .filter(
       (row) =>
         tab !== "Activity" ||
-        row.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+        ((filter === "All" ||
+          row[1].startsWith("+") === (filter === "Received")) &&
+          row.join(" ").toLowerCase().includes(query.trim().toLowerCase())),
     )
-    .map(([label, n, h, date]) => (
-      <button
-        className="row transfer"
-        key={h}
-        onClick={() =>
-          navigator.clipboard
-            .writeText(h)
-            .then(() => warn("Transaction hash copied"))
-        }
-      >
-        <div className="direction">
-          {n.startsWith("+") ? <ArrowDownLeft /> : <ArrowUpRight />}
-        </div>
-        <span>
-          {label}
-          <small>{date}</small>
-        </span>
-        {hidden ? "Hidden" : n + " XLM"}
-      </button>
-    ));
-  const settings = (
-    <>
-      {providers.map((p, i) => (
+    .map((row) => {
+      const [label, n, h, date] = row;
+      const incoming = n.startsWith("+");
+      return (
         <button
-          disabled={!!busy}
+          key={h}
           className="row"
-          key={p}
           onClick={() => {
-            if (p !== provider) {
-              chat([]);
-              allow(false);
-            }
-            choose(p);
-            status("");
-            modal("AI accounts");
+            select(row);
+            modal("Transaction details");
           }}
         >
-          {i ? "Claude" : "ChatGPT"}
-          <small>{bridge?.connected(p) ? "Connected" : "Connect"}</small>
-          <ChevronRight />
+          <span className={"icon " + (incoming ? "credit" : "")}>
+            {incoming ? <ArrowDownLeft /> : <ArrowUpRight />}
+          </span>
+          <span>
+            {label}
+            <small>{date}</small>
+          </span>
+          <b className={incoming ? "green" : ""}>
+            {hidden ? "Hidden" : n + " XLM"}
+          </b>
         </button>
-      ))}
+      );
+    });
+  const accounts = providers.map((p) => (
+    <button
+      key={p}
+      className="row"
+      disabled={auth || !!busy}
+      onClick={() => {
+        if (p !== provider) {
+          chat([]);
+          allow(false);
+          type("");
+        }
+        store.provider = p;
+        choose(p);
+        status("");
+        enter("");
+        modal("AI accounts");
+      }}
+    >
+      <span className="icon">
+        <Link2 />
+      </span>
+      <span>
+        {names[p]}
+        <small>{p === "codex" ? "OpenAI Codex" : "Claude Code"}</small>
+      </span>
+      <small>
+        {bridge?.connected(p)
+          ? "Connected"
+          : provider === p
+            ? "Selected"
+            : "Select"}
+      </small>
+      <ChevronRight />
+    </button>
+  ));
+  const actionbar = (
+    <div className="actions">
+      <button className="primary" onClick={startSend}>
+        <ArrowUpRight />
+        Send
+      </button>
+      <button onClick={() => modal("Receive")}>
+        <ArrowDownLeft />
+        Receive
+      </button>
+      <button onClick={setup}>
+        <Plus />
+        Add funds
+      </button>
+    </div>
+  );
+  const refreshButton = (
+    <button
+      aria-label="Refresh balance"
+      disabled={!id || syncing || sending}
+      onClick={() => refresh()}
+    >
+      <RefreshCw className={syncing ? "spin" : ""} />
+    </button>
+  );
+  const empty = (
+    <div className="empty">
+      <History />
+      <b>{items.length ? "No matching transactions" : "No transactions yet"}</b>
+      <small>
+        {items.length
+          ? "Try a different search or filter."
+          : "Payments made on this device will appear here."}
+      </small>
+      {!!items.length && (
+        <button
+          onClick={() => {
+            search("");
+            selectFilter("All");
+          }}
+        >
+          Reset filters
+        </button>
+      )}
+    </div>
+  );
+  const address = (v: string, label: string) => (
+    <div className="address">
+      <small>{label}</small>
+      <code>{v}</code>
+      <button onClick={() => copy(v)}>
+        <Copy />
+        Copy {label.toLowerCase()}
+      </button>
+    </div>
+  );
+  const feedback = (
+    <>
+      {error && (
+        <div className="error" role="alert">
+          <CircleAlert />
+          <span>{error}</span>
+          <button aria-label="Dismiss" onClick={() => warn("")}>
+            <X />
+          </button>
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="toast">
+          {notice}
+        </div>
+      )}
     </>
+  );
+  const history = (
+    <>
+      <h3>
+        Recent activity
+        <button
+          onClick={() => {
+            modal("");
+            go("Activity");
+          }}
+        >
+          View all <ChevronRight />
+        </button>
+      </h3>
+      {rows.length ? <div className="group">{rows.slice(0, 3)}</div> : empty}
+    </>
+  );
+  const network = (
+    <small className="network">
+      <img src="./stellar.svg" alt="Stellar" />
+      Testnet
+    </small>
+  );
+  const providerRow = (
+    <button
+      className="row"
+      disabled={!!busy}
+      onClick={() => modal("AI accounts")}
+    >
+      <span className="icon">
+        <Link2 />
+      </span>
+      <span>
+        {name}
+        <small>
+          {auth
+            ? "Sign-in in progress"
+            : connected
+              ? "Connected"
+              : "Connect account"}
+        </small>
+      </span>
+      <ChevronRight />
+    </button>
+  );
+  const accessRow = (
+    <button
+      role="switch"
+      aria-checked={access}
+      disabled={!!busy || auth}
+      className="row"
+      onClick={permission}
+    >
+      <span className="icon">
+        <LockKeyhole />
+      </span>
+      <span>
+        Wallet access
+        <small>
+          {access ? "Read balance and draft payments" : "No wallet data shared"}
+        </small>
+      </span>
+      <b className="switch">{access ? "On" : "Off"}</b>
+    </button>
   );
   return (
     <main>
-      <header>
-        <strong>{face}axo</strong>
-        <small className="network">
-          <img src="./stellar.svg" alt="Stellar" /> Testnet
-        </small>
-        <button aria-label="Settings" onClick={() => go("Settings")}>
-          <Settings2 />
-        </button>
-      </header>
-      <section key={tab}>
-        {tab === "Wallet" ? (
-          <>
-            <article>
-              <div>
-                Total balance{" "}
-                <button
-                  aria-label="Toggle balance"
-                  onClick={() => hide(!hidden)}
-                >
-                  {hidden ? <EyeOff /> : <Eye />}
-                </button>
-              </div>
-              <h1
-                style={{
-                  fontSize:
-                    !hidden &&
-                    bal.toLocaleString("en-US", { maximumFractionDigits: 7 })
-                      .length > 10
-                      ? "6.3vw"
-                      : undefined,
-                }}
-              >
-                {hidden
-                  ? "Hidden"
-                  : bal.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 7,
-                    })}{" "}
-                <em>XLM</em>
-              </h1>
-              <button onClick={() => modal("Receive")}>
-                {id ? short(id) : demo ? "Preview wallet" : "Set up vault"}{" "}
-                <ChevronRight size={16} />
+      <div
+        aria-hidden={!!sheet}
+        ref={(node) => {
+          if (node) node.inert = !!sheet;
+        }}
+      >
+        <header>
+          <strong>{face}Axo Wallet</strong>
+          {network}
+        </header>
+        <section key={tab}>
+          {tab === "Wallet" ? (
+            <>
+              {id || demo ? (
+                <>
+                  <article>
+                    <Flow />
+                    <div className="line">
+                      Available balance
+                      <button aria-label="Toggle balance" onClick={showBalance}>
+                        {hidden ? <EyeOff /> : <Eye />}
+                      </button>
+                      {refreshButton}
+                    </div>
+                    <h1 className={balance.length > 10 ? "long" : ""}>
+                      {balance} <em>XLM</em>
+                    </h1>
+                    <footer>
+                      <button onClick={() => (id ? copy(id) : setup())}>
+                        {id ? short(id) : "Preview wallet"}
+                        <Copy />
+                      </button>
+                      <button
+                        aria-label="Receive with QR"
+                        onClick={() => modal("Receive")}
+                      >
+                        <QrCode />
+                      </button>
+                    </footer>
+                  </article>
+                  {stale && (
+                    <button className="retry" onClick={() => refresh()}>
+                      Saved balance only. Retry connection <RefreshCw />
+                    </button>
+                  )}
+                  {actionbar}
+                </>
+              ) : (
+                <article className="onboard">
+                  <Flow />
+                  <ShieldCheck />
+                  <h1>Create your vault</h1>
+                  <p>
+                    Start with 100 test XLM on Stellar. You approve each payment
+                    on this device.
+                  </p>
+                  <button className="primary" onClick={setup}>
+                    Set up wallet <ChevronRight />
+                  </button>
+                </article>
+              )}
+              <h3>Assets</h3>
+              <button className="group row" onClick={() => modal("Stellar")}>
+                {logo}
+                <span>
+                  Stellar<small>Native asset</small>
+                </span>
+                <b>{id || demo ? balance + " XLM" : "No vault"}</b>
+                <ChevronRight />
               </button>
-              <footer>
-                <ShieldCheck size={16} /> ML-DSA-44{" "}
-                <button
-                  aria-label="Receive with QR"
-                  onClick={() => modal("Receive")}
-                >
-                  <QrCode size={22} />
-                </button>
-              </footer>
-            </article>
-            <div className="actions">
-              {[ArrowUpRight, ArrowDownLeft, Plus].map((Icon, i) => (
-                <button
-                  key={i}
-                  onClick={() => modal(["Send", "Receive", "Add funds"][i])}
-                >
-                  <span>
-                    <Icon />
-                  </span>
-                  {["Send", "Receive", "Add funds"][i]}
-                </button>
-              ))}
-            </div>
-            <button className="ask" onClick={() => go("Axo AI")}>
-              {face}
-              <span>
-                Ask Axo<small>Chat with your AI account</small>
-              </span>
-              <ChevronRight />
-            </button>
-            <h3>
-              Balance
+              {history}
               <button
-                aria-label="Refresh"
-                disabled={!id || !!busy}
-                onClick={() => task("Refreshing…", () => refresh())}
+                className="row security"
+                onClick={() => modal("Vault security")}
               >
-                <RefreshCw size={18} />
+                <ShieldCheck />
+                ML-DSA-44 vault security
+                <ChevronRight />
               </button>
-            </h3>
-            <button className="row asset" onClick={() => modal("Receive")}>
-              <b className="stellar">
-                <img src="./stellar.svg" alt="" />
-              </b>
-              <span>
-                Stellar<small>XLM</small>
-              </span>
-              {hidden
-                ? "Hidden"
-                : bal.toLocaleString("en-US", { maximumFractionDigits: 7 }) +
-                  " XLM"}
-            </button>
-            <h3>
-              Recent activity
-              <button className="all" onClick={() => go("Activity")}>
-                View all <ChevronRight size={15} />
-              </button>
-            </h3>
-            {rows.slice(0, 2)}
-          </>
-        ) : tab === "Activity" ? (
-          <>
-            <h2>Activity</h2>
-            <label className="search">
-              <Search size={20} />
-              <input
-                placeholder="Search transfers"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-            </label>
-            <p>Saved on this device. Tap to copy the transaction hash.</p>
-            {query && !rows.length && <p>No matching transfers</p>}
-            {rows}
-          </>
-        ) : tab === "Settings" ? (
-          <>
-            <h2>Settings</h2>
-            <h3>AI accounts</h3>
-            {settings}
-            <h3>Security</h3>
-            <p>
-              ML-DSA-44 vault. Testnet only. Your keys stay on this device.
-              Uninstalling removes access. No recovery or real assets.
-            </p>
-            <p>
-              Linux clients share the app sandbox. Only connect providers you
-              trust.
-            </p>
-          </>
-        ) : (
-          <>
-            {!messages.length && (
-              <div className="welcome">
-                {face}
-                <h2>Ask Axo</h2>
-              </div>
-            )}
-            <button
-              className="row"
-              disabled={!!busy}
-              onClick={() => modal("AI accounts")}
-            >
-              {provider === "codex" ? "ChatGPT" : "Claude"}{" "}
-              <small>{connected ? "Connected" : "Connect"}</small>
-              <ChevronRight />
-            </button>
-            <button
-              disabled={!!busy}
-              className="row"
-              onClick={() => {
-                allow(!access);
-                chat([]);
-              }}
-            >
-              <span>
-                Wallet access
-                <small>Read balance and address, draft payments</small>
-              </span>
-              <b className={access ? "on switch" : "switch"}>
-                {access ? "On" : "Off"}
-              </b>
-            </button>
-            <p>
-              You review every payment. Changing access clears this chat. Never
-              share private keys.
-            </p>
-            {!messages.length && (
-              <div className="prompts">
-                {["How does this vault work?", "Help me send XLM"].map((q) => (
-                  <button key={q} onClick={() => type(q)}>
-                    {q}
-                    <ArrowUpRight size={17} />
+            </>
+          ) : tab === "Activity" ? (
+            <>
+              <h2>Activity</h2>
+              <label className="search">
+                <Search />
+                <input
+                  placeholder="Search by address, amount or hash"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                {query && (
+                  <button aria-label="Clear search" onClick={() => search("")}>
+                    <X />
+                  </button>
+                )}
+              </label>
+              <div className="filters">
+                {["All", "Received", "Sent"].map((f) => (
+                  <button
+                    aria-pressed={filter === f}
+                    key={f}
+                    onClick={() => selectFilter(f)}
+                  >
+                    {f}
                   </button>
                 ))}
               </div>
-            )}
-            {messages.map((m, i) => (
-              <div className={"bubble b" + (i % 2)} key={i}>
-                {m}
+              <p>Transactions submitted from this device</p>
+              {rows.length ? <div className="group">{rows}</div> : empty}
+            </>
+          ) : tab === "Contacts" ? (
+            <>
+              <h2>Contacts</h2>
+              {directory()}
+            </>
+          ) : tab === "Settings" ? (
+            <>
+              <h2>Settings</h2>
+              <h3>Wallet</h3>
+              <div className="group">
+                <button
+                  className="row"
+                  onClick={() => (id ? modal("Vault details") : setup())}
+                >
+                  <span className="icon">
+                    <Landmark />
+                  </span>
+                  <span>
+                    {id ? "Vault details" : "Create vault"}
+                    <small>{id ? short(id) : "Stellar Testnet"}</small>
+                  </span>
+                  <ChevronRight />
+                </button>
+                <button className="row" onClick={() => modal("Vault security")}>
+                  <span className="icon">
+                    <ShieldCheck />
+                  </span>
+                  <span>Security and recovery</span>
+                  <ChevronRight />
+                </button>
+                <button
+                  className="row"
+                  role="switch"
+                  aria-checked={hidden}
+                  onClick={showBalance}
+                >
+                  <span className="icon">
+                    <EyeOff />
+                  </span>
+                  <span>Hide balances</span>
+                  <b className="switch">{hidden ? "On" : "Off"}</b>
+                </button>
               </div>
-            ))}
-            <div className="compose">
-              <input
-                value={input}
-                placeholder="Ask Axo anything"
-                onChange={(e) => type(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && ask()}
-              />
-              <button disabled={!!busy} onClick={ask}>
-                <ArrowUp />
-              </button>
-            </div>
-          </>
-        )}
-        {!items.length && ["Wallet", "Activity"].includes(tab) && (
-          <p>No transfers yet</p>
-        )}
-      </section>
-      <nav>
-        {[Wallet, null, History].map((Icon, i) => {
-          const name = ["Wallet", "Axo AI", "Activity"][i];
-          return (
-            <button
-              key={name}
-              className={tab === name ? "active" : ""}
-              onClick={() => {
-                warn("");
-                go(name);
-              }}
-            >
-              {Icon ? <Icon /> : face}
-              {name}
-            </button>
-          );
-        })}
-      </nav>
-      {sheet && (
-        <aside onClick={() => !busy && modal("")}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h2>
-              {sheet}
-              <button disabled={!!busy} onClick={() => modal("")}>
-                <X />
-              </button>
-            </h2>
-            {sheet === "AI accounts" ? (
-              <>
-                {settings}
-                <p>
-                  {provider === "codex" ? "ChatGPT via Codex" : "Claude Code"}.
-                  Alpine Linux downloads on first use. Requires an eligible
-                  subscription. Prompts go to the selected provider.
-                </p>
-                <p>{stage}</p>
-                {stage === "url" ? (
-                  <>
-                    <input
-                      placeholder="Authorization code"
-                      value={code}
-                      onChange={(e) => enter(e.target.value)}
-                    />
-                    <button
-                      className="primary"
-                      onClick={() => {
-                        bridge.action(provider, "code", code);
-                        enter("");
-                      }}
-                    >
-                      Continue
-                    </button>
-                  </>
-                ) : (
+              <h3>AI accounts</h3>
+              <div className="group">
+                {accounts}
+                {accessRow}
+              </div>
+              <h3>Support</h3>
+              <div className="group">
+                <button className="row" onClick={() => modal("Help")}>
+                  <FileText />
+                  <span>Using Axo Wallet</span>
+                  <ChevronRight />
+                </button>
+                <button className="row" onClick={() => modal("About Axo")}>
+                  <Info />
+                  <span>About Axo</span>
+                  <small>v0.3.0</small>
+                  <ChevronRight />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h2>
+                Axo AI
+                {messages.length > 0 && (
                   <button
-                    className="primary"
-                    onClick={() =>
-                      bridge
-                        ? bridge.action(
-                            provider,
-                            connected ? "logout" : "login",
-                            "",
-                          )
-                        : warn("Android required")
-                    }
+                    disabled={!!busy}
+                    aria-label="Clear conversation"
+                    onClick={() => modal("Clear chat")}
                   >
-                    {connected ? "Disconnect" : "Sign in to"}{" "}
-                    {provider === "codex" ? "ChatGPT" : "Claude"}
+                    <Trash2 />
                   </button>
                 )}
-              </>
-            ) : sheet === "Sent" ? (
-              <>
-                <Check /> Transfer confirmed
-              </>
-            ) : sheet === "Add funds" || !id ? (
-              <>
-                <p>
-                  {id
-                    ? "Move 100 test XLM from your fee account."
-                    : "Create a post-quantum vault and deposit 100 test XLM. This can take a minute. No real funds."}
-                </p>
-                <button className="primary" disabled={!!busy} onClick={fund}>
-                  {id ? "Add 100 XLM" : "Create & fund vault"}
-                </button>
-              </>
-            ) : sheet === "Receive" ? (
-              <>
-                <QRCodeSVG value={id} marginSize={3} size={200} />
-                <p>Stellar Testnet. XLM via contract transfer</p>
-                <p>{id}</p>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    navigator.clipboard.writeText(id).then(() => warn("Copied"))
+              </h2>
+              <div className="group">
+                {providerRow}
+                {accessRow}
+              </div>
+              {!messages.length ? (
+                <div className="welcome">
+                  <Flow />
+                  <h3>{face} How can I help?</h3>
+                  <p>
+                    Named transfers stay on this device. Other messages go to{" "}
+                    {name}.
+                  </p>
+                  {[
+                    "Explain how my vault works",
+                    contacts.length && access
+                      ? "Send 5 XLM to " + contacts[0].name
+                      : "Help me send XLM",
+                  ].map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => {
+                        type(q);
+                        document
+                          .querySelector<HTMLInputElement>(".compose input")
+                          ?.focus();
+                      }}
+                    >
+                      {q}
+                      <ArrowUpRight />
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                messages.map((m, i) => (
+                  <div key={i} className={"bubble b" + (i % 2)}>
+                    {m}
+                  </div>
+                ))
+              )}
+              {busy === "Thinking…" && <p role="status">Waiting for {name}…</p>}
+              <form
+                className={messages.length ? "compose" : "compose initial"}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  ask();
+                }}
+              >
+                <input
+                  value={input}
+                  placeholder={
+                    access ? "Send 5 XLM to Alex" : "Message " + name
                   }
+                  onChange={(e) => type(e.target.value)}
+                />
+                <button
+                  aria-label="Send message"
+                  disabled={!!busy || !input.trim() || auth}
+                  className="primary"
                 >
-                  <Copy /> Copy address
+                  <ArrowUp />
                 </button>
-              </>
-            ) : sheet === "Send" ? (
-              <>
-                <input
-                  placeholder="Recipient (G or C address)"
-                  value={to}
-                  onChange={(e) => dest(e.target.value.trim())}
-                />
-                <input
-                  placeholder="Amount in XLM"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => sum(e.target.value.replace(",", "."))}
-                />
-                <button className="primary" onClick={review}>
-                  Review transfer
+              </form>
+            </>
+          )}
+        </section>
+        <nav>
+          {[Wallet, History, MessageSquare, Users, Settings2].map((Icon, i) => (
+            <button
+              key={i}
+              aria-current={tab === tabs[i] ? "page" : undefined}
+              onClick={() => {
+                warn("");
+                go(tabs[i]);
+              }}
+            >
+              <Icon />
+              {tabs[i]}
+            </button>
+          ))}
+        </nav>
+      </div>
+      {!sheet && feedback}
+      {sheet && (
+        <aside
+          onClick={() => {
+            if (!sending) modal("");
+          }}
+        >
+          <div
+            key={sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-label={sheet}
+            className="sheet"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <header>
+              {sheet === "Review transfer" && (
+                <button
+                  aria-label="Edit transfer"
+                  disabled={sending}
+                  onClick={back}
+                >
+                  <ChevronLeft />
                 </button>
-              </>
-            ) : (
-              <>
-                <h2>{amount} XLM</h2>
-                <p>To {to}</p>
-                <p>
-                  Stellar Testnet. Fee paid separately by your test account.
-                </p>
-                <button disabled={!!busy} className="primary" onClick={send}>
-                  Sign & send
-                </button>
-              </>
-            )}
+              )}
+              <h3>{sheet}</h3>
+              <button
+                disabled={sending}
+                aria-label="Close"
+                onClick={() => modal("")}
+              >
+                <X />
+              </button>
+            </header>
+            <div className="content">
+              {sending ? (
+                <div className="empty" role="status">
+                  <LoaderCircle className="spin" />
+                  <h3>{busy}</h3>
+                  <p>Keep Axo open while Stellar processes your request.</p>
+                </div>
+              ) : sheet === "Create vault" || sheet === "Add funds" ? (
+                <>
+                  <div className="summary">
+                    <Flow />
+                    <small>{id ? "Deposit" : "Starting balance"}</small>
+                    <h2>100 XLM</h2>Stellar Testnet
+                  </div>
+                  <p>
+                    {id
+                      ? "Move test XLM from your fee account into your vault."
+                      : "Axo creates a vault and requests test funds. Setup can take a minute. Test XLM has no monetary value."}
+                  </p>
+                  {!id && (
+                    <label className="agree">
+                      <input
+                        type="checkbox"
+                        checked={accepted}
+                        onChange={(e) => accept(e.target.checked)}
+                      />
+                      I understand there is no recovery if I clear app data or
+                      lose this device.
+                    </label>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={!id && !accepted}
+                    onClick={fund}
+                  >
+                    {id ? "Add 100 XLM" : "Create and fund vault"}
+                  </button>
+                </>
+              ) : sheet === "Stellar" ? (
+                <>
+                  <div className="summary">
+                    <Flow />
+                    {logo}
+                    <h2>{id ? balance + " XLM" : "Stellar"}</h2>Native asset on
+                    Stellar Testnet
+                  </div>
+                  {id ? (
+                    actionbar
+                  ) : (
+                    <button className="primary" onClick={setup}>
+                      Create vault
+                    </button>
+                  )}
+                  {history}
+                </>
+              ) : sheet === "Vault details" ? (
+                <>
+                  {address(id, "Vault address")}
+                  {address(axo.payer, "Fee account")}
+                  <p>
+                    Receive XLM at your vault address. The separate fee account
+                    covers transaction costs.
+                  </p>
+                  <button className="primary" onClick={() => modal("Receive")}>
+                    Show QR code
+                  </button>
+                </>
+              ) : sheet === "Vault security" ? (
+                <>
+                  <div className="summary">
+                    <Flow />
+                    <Fingerprint />
+                    <h3>ML-DSA-44</h3>Post-quantum signatures
+                  </div>
+                  <h3>Signing</h3>
+                  <p>
+                    The vault checks your signature before releasing funds. The
+                    separate Ed25519 account pays network fees.
+                  </p>
+                  <h3>Storage and recovery</h3>
+                  <p>
+                    Android Keystore protects your saved seed. Clearing app
+                    data, losing this device or uninstalling Axo removes access.
+                    There is no recovery.
+                  </p>
+                  <h3>AI permissions</h3>
+                  <p>
+                    Linux clients share the app sandbox. Only connect accounts
+                    you trust. Wallet access controls what Axo includes in the
+                    chat and allows payment drafts. You approve each transfer.
+                  </p>
+                </>
+              ) : sheet === "Receive" ? (
+                <>
+                  <div className="qr">
+                    <QRCodeSVG size={208} marginSize={4} value={id} />
+                  </div>
+                  <p>
+                    Receive test XLM using a Stellar contract transfer. Confirm
+                    the sender supports contract addresses.
+                  </p>
+                  {address(id, "Vault address")}
+                </>
+              ) : sheet === "Choose contact" ? (
+                directory(true)
+              ) : sheet === "New contact" || sheet === "Edit contact" ? (
+                <>
+                  <label>
+                    Contact name
+                    <input
+                      value={person}
+                      placeholder="Full name or nickname"
+                      maxLength={36}
+                      onChange={(e) => setPerson(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Stellar address
+                    <textarea
+                      value={accountId}
+                      spellCheck={false}
+                      autoCapitalize="characters"
+                      rows={3}
+                      placeholder="G or C address"
+                      onChange={(e) => setAccountId(e.target.value.trim())}
+                    />
+                  </label>
+                  <p>
+                    Check the full address with the recipient. Contacts are
+                    stored only on this device.
+                  </p>
+                  <button
+                    className="primary"
+                    disabled={!person.trim() || !accountId}
+                    onClick={() => saveContact()}
+                  >
+                    Save contact
+                  </button>
+                  {editing && (
+                    <button
+                      className="full danger"
+                      onClick={() => modal("Delete contact")}
+                    >
+                      Delete contact
+                    </button>
+                  )}
+                </>
+              ) : sheet === "Delete contact" ? (
+                <>
+                  <p>
+                    Remove {editing?.name} from this device? Your transaction
+                    history will stay unchanged.
+                  </p>
+                  <code>{editing?.address}</code>
+                  <button
+                    className="full danger"
+                    onClick={() => saveContact(true)}
+                  >
+                    Confirm deletion
+                  </button>
+                  <button className="full" onClick={back}>
+                    Cancel
+                  </button>
+                </>
+              ) : sheet === "Send" ? (
+                <>
+                  {origin && (
+                    <p>
+                      Draft from Axo AI. Verify the full address and amount.
+                    </p>
+                  )}
+                  <button
+                    className="pick"
+                    onClick={() => {
+                      find("");
+                      modal("Choose contact");
+                    }}
+                  >
+                    <Users />
+                    {recipient?.name || "Choose contact"}
+                    <ChevronRight />
+                  </button>
+                  <label>
+                    Recipient
+                    <textarea
+                      rows={3}
+                      value={to}
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      placeholder="Stellar account or contract address"
+                      onChange={(e) => dest(e.target.value.trim())}
+                    />
+                  </label>
+                  {!recipient &&
+                    (StrKey.isValidContract(to) ||
+                      StrKey.isValidEd25519PublicKey(to)) &&
+                    to !== id && (
+                      <button
+                        className="pick"
+                        onClick={() => editContact(undefined, "Send", to)}
+                      >
+                        <Plus />
+                        Save as contact
+                      </button>
+                    )}
+                  <label>
+                    Amount in XLM
+                    <input
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      value={amount}
+                      onChange={(e) => sum(e.target.value.replace(",", "."))}
+                    />
+                  </label>
+                  <div className="line">
+                    <small>Available {balance} XLM</small>
+                    <button
+                      onClick={() => sum(bal.toFixed(7).replace(/\.?0+$/, ""))}
+                    >
+                      Use max
+                    </button>
+                  </div>
+                  {stale && (
+                    <button className="retry" onClick={() => refresh()}>
+                      Retry balance refresh
+                    </button>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={!amount || !to || stale}
+                    onClick={review}
+                  >
+                    Review transfer
+                  </button>
+                </>
+              ) : sheet === "Review transfer" ? (
+                <>
+                  <div className="summary">
+                    <Flow />
+                    <small>Sending</small>
+                    <h2>{amount} XLM</h2>Stellar Testnet
+                  </div>
+                  <small>Recipient</small>
+                  {recipient && <h3>{recipient.name}</h3>}
+                  <code>{to}</code>
+                  <p>
+                    Network fees are paid by your fee account. Confirm the
+                    recipient before signing. Transfers cannot be reversed.
+                  </p>
+                  <button className="primary" onClick={send}>
+                    <LockKeyhole />
+                    Sign and send
+                  </button>
+                  <button className="full" onClick={() => modal("Send")}>
+                    Edit transfer
+                  </button>
+                </>
+              ) : ["Sent", "Funds added", "Transaction details"].includes(
+                  sheet,
+                ) ? (
+                <>
+                  <div className="summary">
+                    <Flow />
+                    <Check />
+                    <h2>{hidden ? "Hidden" : receipt[1] + " XLM"}</h2>Confirmed
+                    on Stellar Testnet
+                  </div>
+                  <p>
+                    {receipt[0]}
+                    <br />
+                    {receipt[3]}
+                  </p>
+                  {receipt[4] &&
+                    address(
+                      receipt[4],
+                      receipt[1].startsWith("+") ? "Source" : "Recipient",
+                    )}
+                  {address(receipt[2], "Transaction hash")}
+                  <button className="primary" onClick={() => modal("")}>
+                    Done
+                  </button>
+                </>
+              ) : sheet === "Wallet access" ? (
+                <>
+                  <h3>Share wallet data with {name}?</h3>
+                  <p>
+                    Named payments use local contacts. Axo includes your balance
+                    and public address in other messages to {name}. {name} can
+                    draft payments for your review. You still sign each payment.
+                  </p>
+                  <p>
+                    Changing access clears this chat. Permission ends when the
+                    app restarts or you switch providers.
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      allow(true);
+                      chat([]);
+                      modal("");
+                    }}
+                  >
+                    Allow wallet access
+                  </button>
+                  <button className="full" onClick={() => modal("")}>
+                    Keep access off
+                  </button>
+                </>
+              ) : sheet === "Clear chat" ? (
+                <>
+                  <p>
+                    Remove this conversation from Axo. This does not delete
+                    records held by your provider.
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      chat([]);
+                      type("");
+                      modal("");
+                    }}
+                  >
+                    Clear conversation
+                  </button>
+                </>
+              ) : sheet === "AI accounts" ? (
+                <>
+                  <div className="group">{accounts}</div>
+                  <p>
+                    {name} runs through{" "}
+                    {provider === "codex" ? "Codex" : "Claude Code"} on Alpine
+                    Linux. First use downloads the Linux runtime. An eligible
+                    subscription is required.
+                  </p>
+                  {stage && (
+                    <p role="status">
+                      {stage === "url"
+                        ? "Paste the authorization code from Claude."
+                        : stage}
+                    </p>
+                  )}
+                  {stage === "url" ? (
+                    <>
+                      <input
+                        value={code}
+                        autoComplete="off"
+                        type="password"
+                        placeholder="Authorization code"
+                        onChange={(e) => enter(e.target.value)}
+                      />
+                      <button
+                        className="primary"
+                        disabled={!code.trim()}
+                        onClick={() => {
+                          bridge.action(provider, "code", code);
+                          enter("");
+                        }}
+                      >
+                        Continue
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="primary"
+                      disabled={auth || !!busy}
+                      onClick={() => {
+                        if (!bridge)
+                          return warn("Install Axo on Android to sign in.");
+                        setAuth(true);
+                        status(
+                          connected ? "Disconnecting…" : "Preparing sign-in…",
+                        );
+                        bridge.action(
+                          provider,
+                          connected ? "logout" : "login",
+                          "",
+                        );
+                      }}
+                    >
+                      {auth
+                        ? "Please wait"
+                        : (connected ? "Disconnect " : "Sign in to ") + name}
+                    </button>
+                  )}
+                </>
+              ) : sheet === "Help" ? (
+                <>
+                  <h3>Send by name</h3>
+                  <p>
+                    Save a contact, enable Wallet access in Axo AI and type
+                    “Send 5 XLM to Alex” or “Ayşe’ye 5 XLM gönder”. The app
+                    looks up the exact name locally. Review the address before
+                    signing.
+                  </p>
+                  <h3>How do I start?</h3>
+                  <p>
+                    Create a vault from Wallet. The faucet provides 100 test
+                    XLM. Use Add funds to deposit from the remaining test
+                    balance in your fee account.
+                  </p>
+                  <h3>Where is my payment?</h3>
+                  <p>
+                    Refresh the balance in Wallet. Activity lists only transfers
+                    made on this device. Copy the transaction hash from its
+                    details to look it up on a Stellar Testnet explorer.
+                  </p>
+                  <h3>Can I recover my wallet?</h3>
+                  <p>
+                    No. Uninstalling the app removes access. Testnet may also
+                    reset at any time.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="summary">
+                    <Flow />
+                    {face}
+                    <h3>Axo Wallet</h3>Version 0.3.0
+                  </div>
+                  <p>
+                    Android preview for Stellar Testnet. This software uses a
+                    debug signing certificate and has not been audited. Use test
+                    funds only.
+                  </p>
+                  <p>
+                    Includes the Nimbus Linux runtime, Stellar SDK and ML-DSA-44
+                    from Noble.
+                  </p>
+                </>
+              )}
+              {feedback}
+            </div>
           </div>
         </aside>
-      )}
-      {(busy || error) && (
-        <button className="notice" onClick={() => warn("")}>
-          {busy || error}
-        </button>
       )}
     </main>
   );

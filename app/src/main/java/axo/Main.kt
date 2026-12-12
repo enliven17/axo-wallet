@@ -76,6 +76,12 @@ class Main: Activity(){
             }
         }
     }
+    @Suppress("DEPRECATION")
+    override fun onBackPressed(){
+        web.evaluateJavascript("window.axoBack?.()"){handled->
+            if(handled!="true") moveTaskToBack(true)
+        }
+    }
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         window.statusBarColor=0xff07080a.toInt()
@@ -95,4 +101,3 @@ class Main: Activity(){
         web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
     }
 }
-
