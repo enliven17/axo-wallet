@@ -1,4 +1,4 @@
-// Individual point sprites follow a travelling, twisting current in 3D.
+// Both the diffuse light and the grains follow one travelling surface.
 const canvas = document.querySelector(".art canvas");
 const hero = canvas.closest(".hero");
 const gl = canvas.getContext("webgl", {
@@ -15,48 +15,56 @@ attribute vec4 seed;
 uniform float time,dpr,scroll,aspect,mobile;
 uniform vec3 cursor;
 varying vec3 tint;
+varying vec2 field;
 void main(){
- float t=time+scroll*1.6;
- float speed=.018+.025*seed.w;
- float u=fract(seed.x+time*speed+scroll*.07);
- float x=u*2.4-1.2;
- float group=floor(seed.w*3.);
- float a=seed.y*6.2831853+2.3*x-.46*t+group*2.1;
- float radius=pow(seed.z,3.4)*.36+.03;
- float v=cos(a)*radius;
- float z=sin(a)*radius+.15*sin(4.*x+t*.47+group);
- float k=x*4.1-.55*t+v*.9;
- float swell=sin(k)*.18+sin(2.17*k+1.2)*.064;
- float y=.79*x-.36+swell+.045*sin(t+.4)+scroll*.26;
- y+=.23*sin(k*1.16+group*1.85+t*.24)+v*(.85+.42*cos(k));
- y+=.045*sin(13.*x+5.*v+5.*z-t*.62)+.014*sin(23.*x+14.*z+t*.9);
- y=mix(y,.49*x-.12+.58*(y-.79*x+.36),mobile);
- float perspective=1./(1.-.34*z);
- vec2 p=vec2(x,y)*perspective;
- vec2 delta=(p-cursor.xy)*vec2(aspect,1.);
- float d=length(delta);
- float influence=cursor.z*exp(-8.*d*d);
- vec2 deflect=vec2(delta.x+.38*delta.y,delta.y-.38*delta.x);
- p+=deflect*influence*(.75+.4*z)/vec2(aspect,1.);
- float lum=.42+.58*seed.y;
- float fade=smoothstep(-.86,.12,x+mobile*1.3)*mix(smoothstep(-.39,-.04,x)+.07,1.,max(mobile,1.-smoothstep(-.97,-.55,y)));
- float sparkle=pow(max(0.,sin(seed.x*192.+time*1.35+seed.y*37.)),12.);
- vec3 blue=vec3(.018,.21,.98);
- vec3 ice=vec3(.19,.86,1.);
- float hot=smoothstep(-.22,.36,z+.17*sin(k+group*3.));
- tint=mix(blue,ice,hot)*lum*(.54+.42*sparkle+influence*.6)*fade;
- float size=1.6+seed.w*1.4+z*.75+sparkle*.65;
- if(seed.z>.985){size*=2.3;tint*=.86;} else if(seed.y<.08){size*=6.;tint*=.024;}
- gl_Position=vec4(p,0.,1.);
- gl_PointSize=max(1.,size*dpr*perspective);
+ bool ribbon=seed.w<0.;
+ float t=time*.42+scroll*1.4;
+ float x=ribbon?seed.x:fract(seed.x+time*(.015+.014*seed.w)+scroll*.06)*2.12-1.06;
+ float k=5.1*x-t;
+ float y=1.36*x-.72+.17*sin(3.9*x+.15)+.09*sin(k)+.035*sin(2.4*k+.6);
+ y=mix(y,.66*x+.13*sin(k)+.055*cos(7.*x+t),mobile)+scroll*.19;
+ float width=.19+.06*cos(6.3*x-.72*t)+.033*sin(10.*x+t*.54);
+ float dx=(x-cursor.x)*aspect;
+ float pull=cursor.z*exp(-6.*dx*dx);
+ y+=.12*pull*sin((cursor.y-y)*2.7);
+ width*=1.+.33*pull;
+ if(ribbon){
+   field=vec2((seed.y-y)/width,k);
+   gl_Position=vec4(x,seed.y,0.,1.);
+   gl_PointSize=1.;
+   tint=vec3(0.);
+ }else{
+   float phase=6.283185*seed.y+.5*k+seed.w;
+   float depth=sin(phase);
+   float v=cos(phase)*pow(seed.z,1.3)*2.15;
+   v+=.16*sin(k*2.+phase)+.08*cos(22.*x-t*2.+depth*3.);
+   v+=.24*pull*depth;
+   float heat=exp(-v*v);
+   float intensity=(.24+.76*seed.w)*(.58+.25*depth+.17*sin(phase*5.+t));
+   tint=mix(vec3(.02,.21,.93),vec3(.39,.94,1.),heat)*intensity*(.24+.55*heat);
+   field=vec2(0.);
+   gl_PointSize=max(1.,dpr*(.72+.66*seed.w+.21*depth));
+   gl_Position=vec4(x,y+width*v,0.,1.);
+ }
 }`;
 const fragment = `
 precision mediump float;
 varying vec3 tint;
+varying vec2 field;
+uniform bool diffuse;
 void main(){
- vec2 q=gl_PointCoord*2.-1.;
- float r=dot(q,q);
- gl_FragColor=vec4(tint*(1.-smoothstep(.05,1.,r)),1.);
+ if(diffuse){
+   float z=field.x;
+   float core=exp(-1.85*z*z);
+   float veil=exp(-.28*z*z);
+   float edge=z+.98+.24*sin(field.y*1.6);
+   float fold=exp(-5.*edge*edge);
+   vec3 light=vec3(.002,.047,.57)*veil+vec3(.026,.64,.46)*core+vec3(.004,.18,.42)*fold;
+   gl_FragColor=vec4(light,1.);
+ }else{
+   vec2 q=gl_PointCoord*2.-1.;
+   gl_FragColor=vec4(tint*(1.-smoothstep(.05,1.,dot(q,q))),1.);
+ }
 }`;
 function start() {
   const program = gl.createProgram();
@@ -76,17 +84,23 @@ function start() {
     throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const count = touch.matches ? 36000 : 125000;
-  const seeds = Float32Array.from({ length: 4 * count }, () => Math.random());
+
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
+  const columns = 321;
+  const data = new Float32Array(columns * 8 + count * 4);
+  for (let i = 0; i < columns; i++) {
+    const x = (2 * i) / (columns - 1) - 1;
+    data.set([x, -1, 0, -1, x, 1, 0, -1], 8 * i);
+  }
+  for (let i = columns * 8; i < data.length; i++) data[i] = Math.random();
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
   const attr = gl.getAttribLocation(program, "seed");
   gl.enableVertexAttribArray(attr);
   gl.vertexAttribPointer(attr, 4, gl.FLOAT, false, 0, 0);
   const u = Object.fromEntries(
-    ["time", "dpr", "scroll", "aspect", "mobile", "cursor"].map((name) => [
-      name,
-      gl.getUniformLocation(program, name),
-    ]),
+    ["time", "dpr", "scroll", "aspect", "mobile", "cursor", "diffuse"].map(
+      (name) => [name, gl.getUniformLocation(program, name)],
+    ),
   );
   gl.clearColor(0.0196, 0.0235, 0.0314, 1);
   gl.enable(gl.BLEND);
@@ -131,7 +145,10 @@ function start() {
       reduced.matches ? 0 : Math.min(1, scrollY / hero.clientHeight),
     );
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.POINTS, 0, count);
+    gl.uniform1i(u.diffuse, 1);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, columns * 2);
+    gl.uniform1i(u.diffuse, 0);
+    gl.drawArrays(gl.POINTS, columns * 2, count);
     if (!reduced.matches) schedule();
   }
   function move(e) {
@@ -163,7 +180,7 @@ if (gl) start();
 else {
   // Low-power fallback when the browser has disabled WebGL.
   const ctx = canvas.getContext("2d");
-  const particles = Array.from({ length: 4200 }, () => [
+  const particles = Array.from({ length: 11000 }, () => [
     Math.random(),
     Math.random(),
     Math.random(),
@@ -174,14 +191,39 @@ else {
   function draw(now) {
     if (!running) return;
     ctx.clearRect(0, 0, 1100, 680);
-    const t = reduced.matches ? 0 : now * 0.0004;
+    const t = reduced.matches ? 0 : now * 0.00042;
+    const center = (x) => {
+      const u = x / 550 - 1;
+      const y = touch.matches
+        ? 0.66 * u + 0.13 * Math.sin(5.1 * u - t)
+        : 1.36 * u -
+          0.72 +
+          0.17 * Math.sin(3.9 * u + 0.15) +
+          0.09 * Math.sin(5.1 * u - t);
+      return 340 * (1 - y);
+    };
+    ctx.globalAlpha = 1;
+    const glow = ctx.createLinearGradient(0, -180, 0, 180);
+    for (const [offset, color] of [
+      [0, "#003afa00"],
+      [0.28, "#063bdfaa"],
+      [0.5, "#04bdff"],
+      [0.72, "#063bdfaa"],
+      [1, "#003afa00"],
+    ])
+      glow.addColorStop(offset, color);
+    ctx.fillStyle = glow;
+    for (let x = 0; x < 1100; x += 2) {
+      ctx.setTransform(1, 0, 0, 1, x, center(x));
+      ctx.fillRect(0, -180, 2, 360);
+    }
+    ctx.resetTransform();
+    ctx.fillStyle = "#a2faff";
     for (const [a, b, c] of particles) {
-      const x = ((a + t * (0.02 + c * 0.05)) % 1) * 1100;
-      const y =
-        840 - x * 0.63 + 86 * Math.sin(x * 0.007 - t + b * 2) + 170 * (c - 0.5);
-      ctx.fillStyle = b > 0.65 ? "#55deff" : "#157aff";
-      ctx.globalAlpha = 0.25 + 0.65 * c;
-      ctx.fillRect(x, y, 1.3 + c, 1.3 + c);
+      const x = ((a + t * (0.032 + c * 0.024)) % 1) * 1100;
+      const offset = Math.cos(b * 6.283 + x * 0.004 - t) * c;
+      ctx.globalAlpha = (1 - Math.abs(offset)) * 0.54;
+      ctx.fillRect(x, center(x) + offset * 118, 1.2, 1.2);
     }
     if (!reduced.matches) requestAnimationFrame(draw);
   }
