@@ -81,8 +81,9 @@ class Main: Activity(){
         window.statusBarColor=0xff07080a.toInt()
         val loader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
         web=WebView(this)
-        setContentView(web)
-        web.setOnApplyWindowInsetsListener { v,i ->
+        val frame=android.widget.FrameLayout(this).apply{addView(web)}
+        setContentView(frame)
+        frame.setOnApplyWindowInsetsListener { v,i ->
             v.setPadding(0,i.systemWindowInsetTop,0,i.systemWindowInsetBottom); i.consumeSystemWindowInsets()
         }
         web.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;allowFileAccess=false;allowContentAccess=false}
