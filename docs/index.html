@@ -2,326 +2,184 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Axo Wallet — Stellar on Android</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Axo Wallet | Stellar on Android</title>
     <meta
       name="description"
       content="Download Axo Wallet for Android. Try post-quantum payments on Stellar Testnet and chat with your own AI account."
     />
     <link rel="icon" href="axo.svg" />
-    <style>
-      @font-face {
-        font-family: M;
-        src: url(manrope-latin-wght-normal.woff2);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        background: #050609;
-        color: white;
-        font:
-          600 16px M,
-          sans-serif;
-        letter-spacing: -0.03em;
-        overflow-x: hidden;
-      }
-      main {
-        max-width: 1250px;
-        margin: auto;
-        padding: 0 5%;
-      }
-      nav,
-      nav b,
-      a,
-      footer {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      nav {
-        height: 96px;
-        justify-content: space-between;
-        border-bottom: 1px solid #ffffff17;
-      }
-      nav b {
-        font-size: 34px;
-        letter-spacing: -2px;
-        gap: 5px;
-        font-weight: 850;
-      }
-      a {
-        color: inherit;
-        text-decoration: none;
-        transition: transform 0.2s;
-      }
-      a:hover {
-        transform: translateY(-3px);
-      }
-      nav a {
-        font-size: 14px;
-        border: 1px solid #33363c;
-        padding: 11px 18px;
-        border-radius: 99px;
-      }
-      section {
-        position: relative;
-        display: grid;
-        grid-template-columns: 55fr 45fr;
-        align-items: center;
-        min-height: 740px;
-        padding: 54px 0;
-      }
-      figure {
-        margin: 0;
-        position: relative;
-        text-align: center;
-        isolation: isolate;
-      }
-      figure:before,
-      figure:after {
-        content: "";
-        position: absolute;
-        inset: 0 -40%;
-        z-index: -1;
-        mask-image: radial-gradient(
-          ellipse closest-side,
-          black 46%,
-          transparent
-        );
-      }
-      figure:before {
-        background:
-          radial-gradient(
-            ellipse 55% 11% at 48% 50%,
-            white,
-            #37faff 36%,
-            #0473ff 64%,
-            transparent
-          ),
-          radial-gradient(
-            ellipse 50% 9% at 32% 68%,
-            #9bffff,
-            #006eff 45%,
-            transparent
-          ),
-          radial-gradient(
-            ellipse 45% 11% at 69% 32%,
-            #10eaff,
-            #0246ff 54%,
-            transparent
-          ),
-          radial-gradient(
-            ellipse closest-side,
-            #006aff,
-            #001fb0 60%,
-            transparent
-          );
-        transform: rotate(-36deg);
-        animation: glow 7s ease-in-out infinite alternate;
-      }
-      figure:after {
-        background: url(noise.svg);
-        mix-blend-mode: overlay;
-      }
-      figure img {
-        width: min(295px, 74vw);
-        border-radius: 44px;
-        box-shadow:
-          0 0 0 6px #101114,
-          0 0 0 8px #697284,
-          0 0 0 10px #161819,
-          0 30px 65px #000c;
-        animation: enter 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
-      }
-      h1 {
-        font-size: clamp(65px, 7.2vw, 102px);
-        line-height: 1.015;
-        letter-spacing: -0.079em;
-        margin: 26px 0 24px;
-        font-weight: 650;
-      }
-      span {
-        color: #44caff;
-        background: linear-gradient(120deg, #7bffff, #0196ff);
-        background-clip: text;
-        -webkit-text-fill-color: transparent;
-      }
-      p {
-        font-size: 19px;
-        color: #adb3bf;
-        line-height: 1.6;
-        max-width: 438px;
-        font-weight: 500;
-      }
-      small {
-        display: block;
-        font-size: 13px;
-        color: #999fa9;
-      }
-      label {
-        font-size: 13px;
-        color: #aeefff;
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-      }
-      label:before {
-        content: "";
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #45efff;
-        box-shadow: 0 0 13px cyan;
-      }
-      section a {
-        display: inline-flex;
-        background: linear-gradient(#b8faff, #41dcff 45%, #08a6f5);
-        padding: 17px 29px;
-        border-radius: 99px;
-        color: #00172c;
-        font-weight: 850;
-        box-shadow:
-          inset 0 2px 3px #fffd,
-          0 6px 28px #008cff28;
-        margin: 20px 0 16px;
-        font-size: 18px;
-      }
-      article {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 4%;
-        padding: 52px 0;
-        border-block: 1px solid #ffffff20;
-      }
-      article p,
-      footer {
-        font-size: 15px;
-      }
-      h2 {
-        letter-spacing: -0.05em;
-        margin-bottom: 0;
-      }
-      footer {
-        padding: 32px 0;
-        color: #9ca6b3;
-        justify-content: space-between;
-      }
-      @keyframes glow {
-        to {
-          transform: rotate(-25deg) scale(1.09);
-        }
-      }
-      @keyframes enter {
-        from {
-          opacity: 0;
-          transform: translateY(25px);
-        }
-      }
-      @media (max-width: 800px) {
-        section,
-        article {
-          display: block;
-          text-align: center;
-        }
-        p {
-          margin-inline: auto;
-        }
-        figure {
-          margin: 68px auto 12px;
-        }
-        nav {
-          height: 78px;
-        }
-        article div + div {
-          margin-top: 32px;
-        }
-        body {
-          overflow-x: clip;
-        }
-        main {
-          overflow: hidden;
-        }
-        h1 {
-          font-size: clamp(49px, 13vw, 82px);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        :before {
-          animation: none !important;
-        }
-      }
-    </style>
+    <link
+      rel="preload"
+      href="manrope-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="vendor/lenis.css" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="vendor/gsap.min.js"></script>
+    <script defer src="vendor/ScrollTrigger.min.js"></script>
+    <script defer src="vendor/lenis.min.js"></script>
+    <script type="module" src="particles.js"></script>
+    <script defer src="motion.js"></script>
   </head>
-  <body>
-    <main>
-      <nav>
-        <b><img src="axo.svg" width="44" alt="" />axo</b
-        ><a href="https://github.com/enliven17/axo-wallet">GitHub ↗</a>
-      </nav>
-      <section>
-        <div>
-          <label>Stellar Testnet</label>
-          <h1>Your wallet.<br /><span>Your call.</span></h1>
-          <p>
-            Chat with your AI and send test XLM on Android. Axo checks every
-            payment with a post-quantum signature on Stellar.
-          </p>
-          <a
-            href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
-            ><svg
-              width="22"
-              height="22"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              viewBox="0 0 24 24"
-            >
-              <path d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5" /></svg
-            >Download APK</a
-          >
-          <small>Android 10+ · v0.1.0 · Test funds only</small>
+  <body id="top" class="static">
+    <div class="splash" aria-hidden="true">
+      <div class="brand"><img src="axo.svg" alt="" />axo</div>
+    </div>
+    <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5" />
+      </symbol>
+      <symbol id="shield" viewBox="0 0 24 24">
+        <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6" />
+      </symbol>
+    </svg>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="#top"><img src="axo.svg" alt="" />axo</a>
+        <div class="links">
+          <a href="#tour">How it works</a><a href="#get">Download</a>
         </div>
-        <figure>
-          <img src="wallet.png" alt="Axo Wallet running on Android" />
-        </figure>
-      </section>
-      <article>
-        <div>
-          <span>01 / Vault</span>
-          <h2>Signed on your phone</h2>
-          <p>
-            Your device signs each transfer. A Soroban contract verifies the
-            ML-DSA-44 signature before releasing XLM.
-          </p>
-        </div>
-        <div>
-          <span>02 / Linux</span>
-          <h2>Bring your subscription</h2>
-          <p>
-            Sign in to Codex or Claude Code through Alpine Linux on your phone.
-            Chat requests go to your provider.
-          </p>
-        </div>
-        <div>
-          <span>03 / Permissions</span>
-          <h2>Review every transfer</h2>
-          <p>
-            Choose when to share your address and balance. Your AI can draft a
-            payment. You check the amount and recipient before signing.
-          </p>
-        </div>
-      </article>
-      <footer>
-        Axo Wallet · Testnet preview<a
-          href="https://github.com/enliven17/axo-wallet/releases"
-          >Releases ↗</a
+        <a class="github" href="https://github.com/enliven17/axo-wallet"
+          >GitHub <span>↗</span></a
         >
-      </footer>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="art"><canvas aria-hidden="true"></canvas></div>
+        <div class="wrap lead">
+          <div class="intro">
+            <div class="network"><img src="stellar.svg" alt="Stellar" /> Testnet</div>
+            <h1>
+              <span>Your wallet.</span><span class="blue">Your call.</span>
+            </h1>
+            <p>
+              Chat with your AI. Send XLM on Stellar. Approve every transfer
+              with a post-quantum signature.
+            </p>
+            <div class="cta">
+              <a
+                class="button"
+                href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+                ><svg><use href="#download" /></svg>Download APK</a
+              ><small>Android 10+<br />Testnet preview</small>
+            </div>
+          </div>
+          <div class="device">
+            <div class="phone">
+              <i class="key"></i><i class="camera"></i
+              ><img
+                src="wallet.png"
+                alt="Axo Wallet on Android with a 100 XLM test balance"
+              />
+            </div>
+          </div>
+          <a class="explore" href="#tour"><span>↓</span> Scroll to explore</a>
+        </div>
+      </section>
+      <section id="tour" class="wrap">
+        <div class="stage">
+          <div class="story">
+            <h2>How it works</h2>
+            <div class="steps">
+              <article id="connect">
+                <a href="#connect"
+                  ><svg viewBox="0 0 24 24">
+                    <path
+                      d="M21 11a9 9 0 0 1-13 8l-5 2 1.6-5A9 9 0 1 1 21 11Z"
+                    /></svg
+                  >Ask Axo</a
+                >
+                <div>
+                  <p>
+                    Sign in to ChatGPT or Claude through Alpine Linux on your
+                    phone. Allow wallet access when you want to draft a payment.
+                  </p>
+                </div>
+              </article>
+              <article id="review">
+                <a href="#review"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M4 7h15l-4-4M20 17H5l4 4" /></svg
+                  ><span>Review<span> the transfer</span></span></a
+                >
+                <div>
+                  <p>
+                    Check the amount and the full Stellar address on your phone.
+                    You can edit the draft or close it without sending anything.
+                  </p>
+                </div>
+              </article>
+              <article id="verify">
+                <a href="#verify"
+                  ><svg><use href="#shield" /></svg
+                  ><span>Sign<span> on your phone</span></span></a
+                >
+                <div>
+                  <p>
+                    Your device signs the transfer. The vault checks your
+                    ML-DSA-44 signature on Stellar before releasing any XLM.
+                  </p>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="visual">
+            <div class="glow"></div>
+            <div class="demoPhone">
+              <div class="demoHead">
+                <img src="axo.svg" alt="" />axo <small class="network"><img src="stellar.svg" alt="Stellar" /> Testnet</small>
+              </div>
+              <div class="panes">
+                <div class="panel chat">
+                  <img src="axo.svg" alt="" /><b>Ask Axo</b>
+                  <div class="bubble">Send 5 XLM to my other wallet.</div>
+                  <div class="reply">Which Stellar address should I use?</div>
+                  <div class="bubble">CAJ2UE…RSQEE</div>
+                  <small>Review payment <span>↗</span></small>
+                </div>
+                <div class="panel review">
+                  <b>Review transfer</b>
+                  <div class="amount">5.00 <span>XLM</span></div>
+                  <div class="detail">
+                    Recipient <strong>CAJ2UE…RSQEE</strong>
+                  </div>
+                  <div class="detail">
+                    Network <strong>Stellar Testnet</strong>
+                  </div>
+                  <div class="sign">Sign &amp; send</div>
+                </div>
+                <div class="panel verified">
+                  <svg><use href="#shield" /></svg><b>Transfer sent</b
+                  ><small>5 XLM to CAJ2UE…RSQEE</small>
+                  <div class="detail">Signature<strong>ML-DSA-44</strong></div>
+                </div>
+              </div>
+            </div>
+            <small class="caption">Example payment on Stellar Testnet</small>
+          </div>
+        </div>
+      </section>
+      <section id="get">
+        <img src="axo.svg" alt="" />
+        <h2>Try <span class="blue">Axo Wallet.</span></h2>
+        <p>Android 10+, Stellar Testnet, v0.2.1</p>
+        <a
+          class="button"
+          href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+          ><svg><use href="#download" /></svg>Download APK</a
+        ><small
+          >Debug-signed preview. Test funds only. No account recovery.</small
+        >
+      </section>
     </main>
+    <footer class="wrap">
+      <a href="#top" class="brand"><img src="axo.svg" alt="" />axo</a
+      ><a href="https://github.com/enliven17/axo-wallet/releases">Releases ↗</a
+      ><a href="#top">Back to top ↑</a>
+    </footer>
   </body>
 </html>
