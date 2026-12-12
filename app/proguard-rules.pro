@@ -1,0 +1,1 @@
+-keep class axo.Main$Bridge { *; }
