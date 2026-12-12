@@ -26,6 +26,9 @@ import {
   LockKeyhole,
   Info,
   LoaderCircle,
+  RotateCcw,
+  BookOpen,
+  ChevronDown,
   Link2,
   FileText,
   Trash2,
@@ -44,25 +47,35 @@ const bridge = (window as any).Axo;
 const store = localStorage;
 const demo = !bridge;
 const identity = bridge && JSON.parse(bridge.identity());
-const decode=(value:string)=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const decode = (value: string) =>
+  Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 const axo = account({
   payer: demo ? "" : StrKey.encodeEd25519PublicKey(decode(identity.fee)),
   pq: demo ? new Uint8Array() : decode(identity.pq),
-  expected:identity?.expected,
-  sign(kind,raw){
-    return new Promise((resolve,reject)=>{
-      const w=window as any;
+  expected: identity?.expected,
+  sign(kind, raw) {
+    return new Promise((resolve, reject) => {
+      const w = window as any;
       if (!bridge || w.axoSigned) return reject(Error("Signer unavailable."));
-      w.axoSigned=(sig:string)=>{
+      w.axoSigned = (sig: string) => {
         delete w.axoSigned;
-        if(sig) resolve(decode(sig));
+        if (sig) resolve(decode(sig));
         else reject(Error("Signature declined or transaction invalid."));
       };
-      bridge.sign(kind,btoa(Array.from(raw,c=>String.fromCharCode(c)).join("")));
+      bridge.sign(
+        kind,
+        btoa(Array.from(raw, (c) => String.fromCharCode(c)).join("")),
+      );
     });
-  }
+  },
 });
-const savedVault = identity?.vault || (identity?.legacy && StrKey.isValidContract(store.vault||"") && bridge.register(store.vault) ? store.vault : "");
+const savedVault =
+  identity?.vault ||
+  (identity?.legacy &&
+  StrKey.isValidContract(store.vault || "") &&
+  bridge.register(store.vault)
+    ? store.vault
+    : "");
 
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-5);
 const face = <img src="./axo.svg" width="34" alt="" />;
@@ -113,9 +126,16 @@ function App() {
     [code, enter] = useState("");
   useEffect(() => {
     if (id) refresh();
-    else if(!demo) axo.discover().then(v=>{
-      if(v && bridge.register(v)){ setId(v); refresh(v); }
-    }).catch(()=>offline(true));
+    else if (!demo)
+      axo
+        .discover()
+        .then((v) => {
+          if (v && bridge.register(v)) {
+            setId(v);
+            refresh(v);
+          }
+        })
+        .catch(() => offline(true));
   }, []);
   const connected = bridge?.connected(provider);
   const [contacts, setContacts] = useState<Contact[]>(() =>
@@ -309,7 +329,7 @@ function App() {
           new Uint8Array(await (await fetch("./axo.wasm")).arrayBuffer()),
         );
         if (!StrKey.isValidContract(v)) throw Error("Invalid vault");
-        if(!bridge.register(v)) throw Error("Cannot save vault address.");
+        if (!bridge.register(v)) throw Error("Cannot save vault address.");
         setId(v);
       }
       work("Funding vault…");
@@ -394,10 +414,11 @@ function App() {
   };
   function ask() {
     if (!input.trim() || busy || auth) return;
-    if (/S[A-Z2-7]{55}/.test(input)) {
-      warn("Remove the secret key before sending.");
+    if (/S[A-Z2-7]{55}/i.test(input) || bridge?.sensitive(input)) {
+      warn("Remove private keys or recovery words before sending.");
       return;
     }
+    warn("");
     const request = paymentRequest(input);
     if (
       request &&
@@ -500,9 +521,21 @@ function App() {
     return () => clearTimeout(timer);
   }, [notice]);
   useEffect(() => {
-    if (tab === "Axo AI" && messages.length)
-      window.scrollTo(0, document.body.scrollHeight);
-  }, [messages, tab]);
+    const log = document.querySelector(".thread");
+    if (log) log.scrollTop = messages.length ? log.scrollHeight : 0;
+  }, [messages, tab, busy]);
+  function draft(text: string) {
+    type(text);
+    document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus();
+  }
+  useEffect(() => {
+    const field =
+      document.querySelector<HTMLTextAreaElement>(".compose textarea");
+    if (field) {
+      field.style.height = "auto";
+      field.style.height = Math.min(field.scrollHeight, 112) + "px";
+    }
+  }, [input, tab]);
   useEffect(() => {
     document.body.style.overflow = sheet ? "hidden" : "";
     if (sheet)
@@ -704,28 +737,6 @@ function App() {
       Testnet
     </small>
   );
-  const providerRow = (
-    <button
-      className="row"
-      disabled={!!busy}
-      onClick={() => modal("AI accounts")}
-    >
-      <span className="icon">
-        <Link2 />
-      </span>
-      <span>
-        {name}
-        <small>
-          {auth
-            ? "Sign-in in progress"
-            : connected
-              ? "Connected"
-              : "Connect account"}
-        </small>
-      </span>
-      <ChevronRight />
-    </button>
-  );
   const accessRow = (
     <button
       role="switch"
@@ -916,7 +927,14 @@ function App() {
                   <span>Using Axo Wallet</span>
                   <ChevronRight />
                 </button>
-                <button className="row" onClick={() => modal("Website analytics")}><ShieldCheck/><span>Privacy</span><ChevronRight/></button>
+                <button
+                  className="row"
+                  onClick={() => modal("Website analytics")}
+                >
+                  <ShieldCheck />
+                  <span>Privacy</span>
+                  <ChevronRight />
+                </button>
                 <button className="row" onClick={() => modal("About Axo")}>
                   <Info />
                   <span>About Axo</span>
@@ -927,80 +945,173 @@ function App() {
             </>
           ) : (
             <>
-              <h2>
-                Axo AI
-                {messages.length > 0 && (
+              <div className="chatRoom">
+                <div className="chatTools">
                   <button
-                    disabled={!!busy}
-                    aria-label="Clear conversation"
-                    onClick={() => modal("Clear chat")}
+                    disabled={!!busy || auth}
+                    onClick={() => modal("AI accounts")}
                   >
-                    <Trash2 />
+                    <span>
+                      {name}
+                      <small>
+                        {auth
+                          ? "Signing in"
+                          : connected
+                            ? "Connected"
+                            : "Connect account"}
+                      </small>
+                    </span>
+                    <ChevronDown />
                   </button>
-                )}
-              </h2>
-              <div className="group">
-                {providerRow}
-                {accessRow}
-              </div>
-              {!messages.length ? (
-                <div className="welcome">
-                  <Flow />
-                  <h3>{face} How can I help?</h3>
-                  <p>
-                    Named transfers stay on this device. Other messages go to{" "}
-                    {name}.
-                  </p>
-                  {[
-                    "Explain how my vault works",
-                    contacts.length && access
-                      ? "Send 5 XLM to " + contacts[0].name
-                      : "Help me send XLM",
-                  ].map((q) => (
+                  <button
+                    className="accessControl"
+                    role="switch"
+                    aria-checked={access}
+                    disabled={!!busy || auth}
+                    onClick={permission}
+                  >
+                    {access ? <ShieldCheck /> : <LockKeyhole />}
+                    {access ? "Wallet on" : "Wallet off"}
+                  </button>
+                  {!!messages.length && (
                     <button
-                      key={q}
-                      onClick={() => {
-                        type(q);
-                        document
-                          .querySelector<HTMLInputElement>(".compose input")
-                          ?.focus();
-                      }}
+                      disabled={!!busy}
+                      aria-label="Clear conversation"
+                      onClick={() => modal("Clear chat")}
                     >
-                      {q}
-                      <ArrowUpRight />
+                      <Trash2 />
                     </button>
-                  ))}
+                  )}
                 </div>
-              ) : (
-                messages.map((m, i) => (
-                  <div key={i} className={"bubble b" + (i % 2)}>
-                    {m}
-                  </div>
-                ))
-              )}
-              {busy === "Thinking…" && <p role="status">Waiting for {name}…</p>}
-              <form
-                className={messages.length ? "compose" : "compose initial"}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  ask();
-                }}
-              >
-                <input
-                  value={input}
-                  placeholder={
-                    access ? "Send 5 XLM to Alex" : "Message " + name
-                  }
-                  onChange={(e) => type(e.target.value)}
-                />
-                <button
-                  aria-label="Send message"
-                  disabled={!!busy || !input.trim() || auth}
-                  className="primary"
+                <div className="thread" role="log" aria-label="Conversation">
+                  {!messages.length ? (
+                    <>
+                      <div className="welcome">
+                        <Flow />
+                        {face}
+                        <h2>Ask Axo</h2>
+                        <p>
+                          Named payments stay on this device. Other messages go
+                          to {name}.
+                        </p>
+                      </div>
+                      <div className="quickAsk">
+                        {(
+                          [
+                            [
+                              ArrowUpRight,
+                              "Send XLM",
+                              contacts.length
+                                ? "Send 5 XLM to " + contacts[0].name
+                                : "Help me send XLM",
+                            ],
+                            [
+                              BookOpen,
+                              "Understand my vault",
+                              "Explain how my vault works",
+                            ],
+                            [
+                              ShieldCheck,
+                              "Protect my wallet",
+                              "How can I safely back up my Axo wallet?",
+                            ],
+                          ] as const
+                        ).map(([Glyph, label, q]) => (
+                          <button
+                            key={String(label)}
+                            onClick={() => draft(String(q))}
+                          >
+                            <Glyph />
+                            {String(label)}
+                            <ChevronRight />
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    messages.map((m, i) =>
+                      i % 2 === 0 ? (
+                        <div className="bubble b0" key={i}>
+                          {m}
+                        </div>
+                      ) : (
+                        <div key={i} className="answer">
+                          <div className="byline">
+                            {face}
+                            {name}
+                          </div>
+                          {m
+                            .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+                            .map((part, j) =>
+                              part.startsWith("**") ? (
+                                <b key={j}>{part.slice(2, -2)}</b>
+                              ) : part.startsWith(String.fromCharCode(96)) ? (
+                                <code key={j}>{part.slice(1, -1)}</code>
+                              ) : (
+                                part
+                              ),
+                            )}
+                          <div className="answerActions">
+                            <button
+                              aria-label="Copy response"
+                              onClick={() => copy(m)}
+                            >
+                              <Copy />
+                            </button>
+                            <button
+                              disabled={!!busy}
+                              onClick={() => draft(messages[i - 1])}
+                            >
+                              <RotateCcw />
+                              Edit question
+                            </button>
+                          </div>
+                        </div>
+                      ),
+                    )
+                  )}
+                  {busy === "Thinking…" && (
+                    <div className="byline" role="status">
+                      <LoaderCircle className="spin" />
+                      {name} is responding
+                    </div>
+                  )}
+                </div>
+                <form
+                  className="compose"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    ask();
+                  }}
                 >
-                  <ArrowUp />
-                </button>
-              </form>
+                  <textarea
+                    rows={1}
+                    maxLength={4000}
+                    value={input}
+                    aria-label="Message"
+                    placeholder={
+                      access ? "Ask or draft a payment" : "Message " + name
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        ask();
+                      }
+                    }}
+                    onChange={(e) => type(e.target.value)}
+                  />
+                  <button
+                    aria-label="Send message"
+                    disabled={!!busy || !input.trim() || auth}
+                    className="primary"
+                  >
+                    <ArrowUp />
+                  </button>
+                </form>
+                <small className="chatHint">
+                  Never share recovery words or private keys.
+                </small>
+              </div>
             </>
           )}
         </section>
@@ -1081,7 +1192,8 @@ function App() {
                         checked={accepted}
                         onChange={(e) => accept(e.target.checked)}
                       />
-                      I have saved my Axo recovery words or will export an encrypted backup after setup.
+                      I have saved my Axo recovery words or will export an
+                      encrypted backup after setup.
                     </label>
                   )}
                   <button
@@ -1124,10 +1236,68 @@ function App() {
               ) : sheet === "Website analytics" ? (
                 <>
                   <h3>Android app</h3>
-                  <p>Stellarcope does not run in this app. Wallet activity, chat and contacts are excluded from website analytics.</p>
+                  <p>
+                    Stellarcope does not run in this app. Wallet activity, chat
+                    and contacts are excluded from website analytics.
+                  </p>
                   <h3>axowallet.xyz</h3>
-                  <p>Website analytics are optional. Manage your choice in Privacy on the website.</p>
-                  <button className="row" onClick={()=>bridge ? bridge.privacy() : window.open("https://stellarcope.xyz/docs/data-processing","_blank","noopener")}>Stellarcope data processing<ArrowUpRight/></button>
+                  <p>
+                    We use Stellarcope to understand how visitors use this
+                    website and to improve its content and usability. We count
+                    page views, tour selections, GitHub links and APK download
+                    clicks. A click does not confirm installation.
+                  </p>
+                  <p>
+                    Stellarcope?s analytics tracker does not use tracking
+                    cookies or browser local storage. It estimates daily
+                    visitors using a pseudonymous identifier specific to this
+                    website and UTC day. Axo saves your analytics choice in this
+                    browser.
+                  </p>
+                  <p>
+                    Stellarcope briefly processes IP addresses and browser
+                    information to generate this identifier and filter automated
+                    traffic. Analytics records include page paths, referring
+                    domains, campaign labels, timestamps, country, browser and
+                    device categories, and the daily visitor identifier. They
+                    exclude raw IP addresses and raw browser user-agent strings.
+                    Hosting providers may process request information separately
+                    for service delivery and security.
+                  </p>
+                  <p>
+                    During the pilot, a weekly cleanup deletes website analytics
+                    events older than 90 days. Backup copies may retain
+                    information until their configured expiry.
+                  </p>
+                  <p>
+                    The pilot currently uses US-hosted infrastructure.
+                    Stellarcope plans to process and store production analytics
+                    in the European Union, with primary infrastructure in
+                    Germany, standby infrastructure in Ireland and EU-based
+                    backups.
+                  </p>
+                  <p>
+                    We ask for your consent under GDPR Article 6(1)(a). You can
+                    decline or withdraw consent at any time in Privacy on
+                    axowallet.xyz. Withdrawal does not affect earlier
+                    processing. You may lodge a complaint with the relevant data
+                    protection authority.
+                  </p>
+                  <button
+                    className="row"
+                    onClick={() =>
+                      bridge
+                        ? bridge.privacy()
+                        : window.open(
+                            "https://stellarcope.xyz/docs/data-processing",
+                            "_blank",
+                            "noopener",
+                          )
+                    }
+                  >
+                    Stellarcope data processing
+                    <ArrowUpRight />
+                  </button>
                 </>
               ) : sheet === "Vault security" ? (
                 <>
@@ -1143,15 +1313,39 @@ function App() {
                   </p>
                   <h3>Storage and recovery</h3>
                   <p>
-                    {identity?.secure ? "Android verifies your identity when opening Axo, signing or accessing backups." : "Set a screen lock in Android to enable device verification."}
-                    {" "}{identity?.legacy ? "This earlier wallet needs an encrypted file. Export again after creating a vault." : "Restore with 24 Axo words or a password-protected file."}
+                    {identity?.secure
+                      ? "Android verifies your identity when opening Axo, signing or accessing backups."
+                      : "Set a screen lock in Android to enable device verification."}{" "}
+                    {identity?.legacy
+                      ? "This earlier wallet needs an encrypted file. Export again after creating a vault."
+                      : "Restore with 24 Axo words or a password-protected file."}
                   </p>
-                  {bridge && <div className="group">
-                  {!identity.legacy && <button className="row" onClick={()=>bridge.manage("phrase")}><Eye/>Show recovery phrase<ChevronRight/></button>}
-                  <button className="row" onClick={()=>bridge.manage("backup")}><LockKeyhole/>Export encrypted backup<ChevronRight/></button>
-                  </div>}
+                  {bridge && (
+                    <div className="group">
+                      {!identity.legacy && (
+                        <button
+                          className="row"
+                          onClick={() => bridge.manage("phrase")}
+                        >
+                          <Eye />
+                          Show recovery phrase
+                          <ChevronRight />
+                        </button>
+                      )}
+                      <button
+                        className="row"
+                        onClick={() => bridge.manage("backup")}
+                      >
+                        <LockKeyhole />
+                        Export encrypted backup
+                        <ChevronRight />
+                      </button>
+                    </div>
+                  )}
                   <p>
-                    Choose Import wallet on a fresh installation. Never enter recovery words in chat. Keep a copy offline before uninstalling.
+                    Choose Import wallet on a fresh installation. Never enter
+                    recovery words in chat. Keep a copy offline before
+                    uninstalling.
                   </p>
                   <h3>AI permissions</h3>
                   <p>
@@ -1476,7 +1670,9 @@ function App() {
                   </p>
                   <h3>Can I recover my wallet?</h3>
                   <p>
-                    Use Import wallet on a fresh installation. Earlier versions require a backup file exported after vault setup. Testnet can reset at any time.
+                    Use Import wallet on a fresh installation. Earlier versions
+                    require a backup file exported after vault setup. Testnet
+                    can reset at any time.
                   </p>
                 </>
               ) : (

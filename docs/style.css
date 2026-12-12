@@ -879,7 +879,7 @@ canvas {
   font-size: 22px;
   padding: 6px 15px;
 }
-#privacy > div {
+#privacy > div:last-child {
   display: flex;
   gap: 8px;
   margin-top: 20px;
@@ -906,5 +906,46 @@ canvas {
   }
   footer.wrap a:last-child {
     display: none;
+  }
+}
+
+#privacy[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+}
+#privacy form {
+  position: absolute;
+  top: 17px;
+  right: 14px;
+}
+#privacy h3 {
+  padding-right: 42px;
+  margin-top: 0;
+}
+#privacy .policy {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  line-height: 1.6;
+  min-height: 0;
+  scrollbar-width: none;
+}
+#privacy .policy::-webkit-scrollbar {
+  display: none;
+}
+#privacy output {
+  padding-bottom: 8px;
+}
+#privacy > div:last-child {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 370px) {
+  #privacy {
+    padding: 15px;
+  }
+  #privacy button {
+    padding: 10px;
   }
 }

@@ -34,27 +34,45 @@ export function account(keys: {
   expected?: string;
   sign: (kind: "fee" | "payment", raw: Uint8Array) => Promise<Uint8Array>;
 }) {
-  const {payer, pq, expected} = keys;
+  const { payer, pq, expected } = keys;
   async function discover() {
     if (!expected) return "";
-    const {entries} = await server.getLedgerEntries(new Contract(expected).getFootprint());
+    const { entries } = await server.getLedgerEntries(
+      new Contract(expected).getFootprint(),
+    );
     if (!entries.length) return "";
-    const data=entries[0].val;
-    if(data.type!=="contractData" || data.contractData.val.type!=="scvContractInstance") throw Error("Missing vault.");
-    const instance=data.contractData.val.instance;
-    const value=instance.storage?.find(entry=>scValToNative(entry.key)==="key")?.val;
-    const key=value?.type==="scvBytes" && value.bytes.value;
-    const wasm=new Uint8Array(await (await fetch("./axo.wasm")).arrayBuffer());
-    const code=instance.executable.type==="contractExecutableWasm" && instance.executable.wasmHash.value;
-    if (!key || key.length!==pq.length || !pq.every((v,i)=>v===key[i]) || !code || !hash(wasm).every((v,i)=>v===code[i]))
+    const data = entries[0].val;
+    if (
+      data.type !== "contractData" ||
+      data.contractData.val.type !== "scvContractInstance"
+    )
+      throw Error("Missing vault.");
+    const instance = data.contractData.val.instance;
+    const value = instance.storage?.find(
+      (entry) => scValToNative(entry.key) === "key",
+    )?.val;
+    const key = value?.type === "scvBytes" && value.bytes.value;
+    const wasm = new Uint8Array(
+      await (await fetch("./axo.wasm")).arrayBuffer(),
+    );
+    const code =
+      instance.executable.type === "contractExecutableWasm" &&
+      instance.executable.wasmHash.value;
+    if (
+      !key ||
+      key.length !== pq.length ||
+      !pq.every((v, i) => v === key[i]) ||
+      !code ||
+      !hash(wasm).every((v, i) => v === code[i])
+    )
       throw Error("Vault verification failed.");
     return expected;
   }
   async function run(op: xdr.Operation, read = false) {
-    const tx = new TransactionBuilder(
-      await server.getAccount(payer),
-      { fee: "1000", networkPassphrase },
-    )
+    const tx = new TransactionBuilder(await server.getAccount(payer), {
+      fee: "1000",
+      networkPassphrase,
+    })
       .addOperation(op)
       .setTimeout(90)
       .build();
@@ -63,8 +81,8 @@ export function account(keys: {
       throw Error("error" in sim ? sim.error : "Restore required");
     if (read) return scValToNative(sim.result!.retval);
     const prepared = rpc.assembleTransaction(tx, sim).build();
-    const signature=await keys.sign("fee",prepared.signatureBase());
-    prepared.addSignature(payer,btoa(String.fromCharCode(...signature)));
+    const signature = await keys.sign("fee", prepared.signatureBase());
+    prepared.addSignature(payer, btoa(String.fromCharCode(...signature)));
     const result = await server.sendTransaction(prepared);
     if (result.status === "ERROR") throw Error("Rejected by Stellar");
     for (let i = 0; i < 40; i++) {
@@ -83,8 +101,8 @@ export function account(keys: {
     payer,
     discover,
     async deploy(wasm: Uint8Array) {
-      const existing=await discover();
-      if(existing) return existing;
+      const existing = await discover();
+      if (existing) return existing;
       try {
         await server.getAccount(payer);
       } catch {
@@ -94,7 +112,7 @@ export function account(keys: {
       const r = await run(
         Operation.createCustomContract({
           address: new Address(payer),
-          salt:new Uint8Array(32),
+          salt: new Uint8Array(32),
           wasmHash: hash(wasm),
           constructorArgs: [bytes(pq), addr(asset)],
         }),
@@ -133,7 +151,7 @@ export function account(keys: {
         nonce,
         expiry,
       ]).toXDR();
-      const sig = await keys.sign("payment",msg);
+      const sig = await keys.sign("payment", msg);
       if (tamper) sig[0] ^= 1;
       return run(c.call("send", addr(to), amount, expiry, bytes(sig)));
     },

@@ -14,17 +14,29 @@
     <meta property="og:url" content="https://axowallet.xyz/" />
     <meta property="og:site_name" content="Axo Wallet" />
     <meta property="og:title" content="Axo Wallet | Stellar on Android" />
-    <meta property="og:description" content="Try post-quantum payments on Stellar Testnet and chat with your own AI account." />
+    <meta
+      property="og:description"
+      content="Try post-quantum payments on Stellar Testnet and chat with your own AI account."
+    />
     <meta property="og:image" content="https://axowallet.xyz/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Axo Wallet. Post-quantum payments on Stellar Testnet" />
+    <meta
+      property="og:image:alt"
+      content="Axo Wallet. Post-quantum payments on Stellar Testnet"
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Axo Wallet | Stellar on Android" />
-    <meta name="twitter:description" content="Try post-quantum payments on Stellar Testnet and chat with your own AI account." />
+    <meta
+      name="twitter:description"
+      content="Try post-quantum payments on Stellar Testnet and chat with your own AI account."
+    />
     <meta name="twitter:image" content="https://axowallet.xyz/og-image.png" />
-    <meta name="twitter:image:alt" content="Axo Wallet. Post-quantum payments on Stellar Testnet" />
+    <meta
+      name="twitter:image:alt"
+      content="Axo Wallet. Post-quantum payments on Stellar Testnet"
+    />
     <link rel="icon" sizes="32x32" href="favicon-32.png" />
     <link rel="icon" type="image/svg+xml" href="axo.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
@@ -203,13 +215,13 @@
       <section id="get">
         <img src="axo.svg" alt="" />
         <h2>Try <span class="blue">Axo Wallet.</span></h2>
-        <p>Android 10+, Stellar Testnet, v0.3.1</p>
+        <p>Android 10+, Stellar Testnet, v0.4.0</p>
         <a
           class="button"
           href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
           ><svg><use href="#download" /></svg>Download APK</a
         ><small
-          >Debug-signed preview. Test funds only. No account recovery.</small
+          >Debug-signed preview. Test funds only. Back up your wallet before uninstalling.</small
         >
       </section>
     </main>
@@ -227,24 +239,53 @@
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h3 id="privacy-title">Website analytics</h3>
       <output></output>
-      <p>
-        With your permission, Stellarcope measures public page views, APK
-        download clicks, tour selections and links to GitHub. A download click
-        does not confirm an installation.
-      </p>
-      <p>
-        The US-hosted pilot processes IP and browser information to calculate a
-        daily visitor hash. It also receives the page path, referral domain,
-        campaign labels, device and country information. This site saves your
-        choice in this browser.
-      </p>
-      <p>
-        The Android app is separate. This tracker has no access to your wallet,
-        contacts or chat. Change your choice here at any time.
-      </p>
-      <a href="https://stellarcope.xyz/docs/data-processing"
-        >Stellarcope data processing ↗</a
-      >
+      <div class="policy">
+        <p>
+          We use Stellarcope to understand how visitors use this website and to
+          improve its content and usability. We count page views, tour
+          selections, GitHub links and APK download clicks. A click does not
+          confirm installation.
+        </p>
+        <p>
+          Stellarcope?s analytics tracker does not use tracking cookies or
+          browser local storage. It estimates daily visitors using a
+          pseudonymous identifier specific to this website and UTC day. Axo
+          saves your analytics choice in this browser.
+        </p>
+        <p>
+          Stellarcope briefly processes IP addresses and browser information to
+          generate this identifier and filter automated traffic. Analytics
+          records include page paths, referring domains, campaign labels,
+          timestamps, country, browser and device categories, and the daily
+          visitor identifier. They exclude raw IP addresses and raw browser
+          user-agent strings. Hosting providers may process request information
+          separately for service delivery and security.
+        </p>
+        <p>
+          During the pilot, a weekly cleanup deletes website analytics events
+          older than 90 days. Backup copies may retain information until their
+          configured expiry.
+        </p>
+        <p>
+          The pilot currently uses US-hosted infrastructure. Stellarcope plans
+          to process and store production analytics in the European Union, with
+          primary infrastructure in Germany, standby infrastructure in Ireland
+          and EU-based backups.
+        </p>
+        <p>
+          We ask for your consent under GDPR Article 6(1)(a). You can decline or
+          withdraw consent at any time in Privacy on axowallet.xyz. Withdrawal
+          does not affect earlier processing. You may lodge a complaint with the
+          relevant data protection authority.
+        </p>
+        <p>
+          The Android app does not run this tracker. Wallet activity, contacts
+          and chat are excluded.
+        </p>
+        <a href="https://stellarcope.xyz/docs/data-processing"
+          >Stellarcope data processing ↗</a
+        >
+      </div>
       <div>
         <button id="decline">Keep off</button
         ><button id="allow">Allow analytics</button>

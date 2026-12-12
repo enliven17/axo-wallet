@@ -15,17 +15,17 @@ Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hack
 
 <p align="center">
   <img src="brand/screens/wallet.png" width="24%" alt="Wallet with 100 test XLM">
-  <img src="brand/screens/chat.png" width="24%" alt="Ask Axo with wallet access off">
+  <img src="brand/screens/chat-v04.png" width="24%" alt="Ask Axo with wallet access off">
   <img src="brand/screens/receive.png" width="24%" alt="Receive using a contract address and QR code">
   <img src="brand/screens/activity.png" width="24%" alt="Searchable local activity">
 </p>
 
-The Android captures show v0.3.1. The contact example below shows the v0.3.0 flow. The website also includes an illustrative payment walkthrough.
+The chat preview shows v0.4.0. The other Android captures show v0.3.1. The contact example below shows the v0.3.0 flow. The website also includes an illustrative payment walkthrough.
 
 ## Try a transfer
 
 1. Install the universal APK on Android 10 or newer with a current Android System WebView. The supported architectures are arm64 and x86_64.
-2. Tap **Set up wallet** to create a vault. Friendbot funds a separate fee account. Axo uploads the contract, deploys your vault and deposits 100 test XLM.
+2. Create your wallet, record and verify your words, then tap **Set up wallet** to create a vault. Friendbot funds a separate fee account. Axo uploads the contract, deploys your vault and deposits 100 test XLM.
 3. Open **Receive** on a second device and copy the contract address. You can also use an existing Stellar Testnet account as the destination.
 4. On the first device, tap **Send**, enter 1 XLM and review the full address before signing. Tap the payment in **Activity** to review its details and copy its transaction hash. Refresh the receiving balance manually.
 
@@ -61,7 +61,7 @@ The signature covers the network ID, vault address, recipient, amount in stroops
 
 ### Evidence and limits
 
-The [integration test](web/smoke.ts) created a vault, deposited 100 test XLM, checked rejection of a tampered signature in simulation and completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/f18a9f9b6a764cef5d4b88f80f7b42ea3e7755e00d80e83a01f14e67abb41c7f). The final balance was 99 XLM. Testnet resets can erase this record. Android installation, vault creation and funding were verified on the emulator. Live subscription login and chat still need end-to-end verification.
+The [integration test](web/smoke.ts) created a vault, deposited 100 test XLM, checked rejection of a tampered signature in simulation and completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/f18a9f9b6a764cef5d4b88f80f7b42ea3e7755e00d80e83a01f14e67abb41c7f). The final balance was 99 XLM. Testnet resets can erase this record. On Android, the native signer completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/3e6612a216f01fd1f352f2f5ecb4330ecf76a93a5a9dc778f7d9e36a37acfb41) from an imported public test vector. Re-deriving the vault found the same 99 XLM balance. Never use a public test phrase for personal funds. Live subscription login and chat still need end-to-end verification.
 
 ## Recovery and signing
 

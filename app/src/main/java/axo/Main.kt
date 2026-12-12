@@ -24,6 +24,15 @@ class Main: Activity(){
         wallet.result(request,if(result==RESULT_OK)data?.data else null)
     }
     inner class Bridge {
+        private val dictionary by lazy { assets.open("english.txt").bufferedReader().use{it.readLines().toSet()} }
+        @JavascriptInterface fun sensitive(text:String):Boolean {
+            var count=0
+            for(word in text.lowercase().split(Regex("[^a-z]+"))){
+                count=if(word in dictionary) count+1 else 0
+                if(count>=12)return true
+            }
+            return false
+        }
         @JavascriptInterface fun identity()=wallet.identity
         @JavascriptInterface fun register(id:String)=wallet.register(id)
         @JavascriptInterface fun manage(op:String)=runOnUiThread{wallet.manage(op)}

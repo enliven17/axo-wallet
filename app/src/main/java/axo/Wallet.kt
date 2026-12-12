@@ -134,9 +134,11 @@ class Wallet(private val app:Main) {
     private fun auth(title:String,fail:()->Unit,ok:()->Unit) {
         if(background || pending) return fail()
         if(!secure) {
+            if(prefs.getBoolean("lockRequired",false)){ toast("Set a screen lock in Android settings to continue.");fail();return }
             panel(title,"No screen lock is set. Enable a PIN or biometrics in Android settings to protect Axo. Use test funds only.","Continue",cancel=fail,ok=ok)
             return
         }
+        prefs.edit().putBoolean("lockRequired",true).apply()
         pending=true
         val builder=BiometricPrompt.Builder(app).setTitle(title)
         if(Build.VERSION.SDK_INT>=30) builder.setAllowedAuthenticators(
@@ -162,7 +164,7 @@ class Wallet(private val app:Main) {
             app.web.visibility=android.view.View.INVISIBLE
             dialog?.takeIf{it.isShowing}?.let {
                 if(it.getButton(-2)?.visibility==android.view.View.VISIBLE) it.getButton(-2).performClick()
-                else it.dismiss()
+                else it.getButton(-1).performClick()
             }
         }
     }
@@ -189,7 +191,7 @@ class Wallet(private val app:Main) {
     }
     private fun showPhrase(data:ByteArray,creating:Boolean) {
         val words=recovery.phrase(data).split(" ")
-        val lines=(0..11).joinToString("\n"){(it+1).toString()+". "+words[it]+"       "+(it+13)+". "+words[it+12]}
+        val lines=words.mapIndexed { i,word -> (i+1).toString()+". "+word }.chunked(2).joinToString("\n"){it.joinToString("       ")}
         panel("Recovery phrase","Write these down in numbered order. Store offline. Anyone with these words controls your funds.\n\n"+lines,
             if(creating)"Verify" else "Done",if(creating)"Cancel" else "",cancel={data.fill(0);welcome()}){
             if(!creating) data.fill(0) else {
@@ -208,7 +210,7 @@ class Wallet(private val app:Main) {
         auth("Wallet security",{}) {
             if(!active)return@auth
             if(op=="phrase") {
-                val data=read()
+                val data=runCatching{read()}.getOrElse { toast("Cannot access recovery words.");return@auth }
                 if(data.size==32)showPhrase(data,false) else {data.fill(0);toast("Use an encrypted backup for this wallet.")}
             } else if(op=="backup") password(null)
         }

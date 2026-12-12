@@ -1,11 +1,15 @@
 import { account } from "./src/chain.ts";
 import { readFileSync } from "node:fs";
-import {Keypair,hash} from "@stellar/stellar-sdk";
-import {ml_dsa44} from "@noble/post-quantum/ml-dsa.js";
-const fee=Keypair.random();
-const pq=ml_dsa44.keygen();
-const a=account({payer:fee.publicKey(),pq:pq.publicKey,sign:async(kind,raw)=>
-  kind==="fee"?fee.sign(hash(raw)):ml_dsa44.sign(raw,pq.secretKey)});
+import { Keypair, hash } from "@stellar/stellar-sdk";
+import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
+const fee = Keypair.random();
+const pq = ml_dsa44.keygen();
+const a = account({
+  payer: fee.publicKey(),
+  pq: pq.publicKey,
+  sign: async (kind, raw) =>
+    kind === "fee" ? fee.sign(hash(raw)) : ml_dsa44.sign(raw, pq.secretKey),
+});
 const id = await a.deploy(readFileSync("public/axo.wasm"));
 console.log(id);
 await a.fund(id);
