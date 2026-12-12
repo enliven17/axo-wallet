@@ -7,6 +7,8 @@ import {
   Plus,
   Copy,
   Wallet,
+  QrCode,
+  Search,
   History,
   Settings2,
   ArrowUp,
@@ -35,6 +37,7 @@ const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-5);
 const face = <img src="./axo.svg" width="38" />;
 const providers = ["codex", "claude"];
 function App() {
+  const [query, search] = useState("");
   const [id, setId] = useState<string>(demo ? "" : store.vault || "");
   const [tab, go] = useState("Wallet"),
     [sheet, open] = useState(""),
@@ -56,7 +59,7 @@ function App() {
     [stage, status] = useState(""),
     [code, enter] = useState("");
   useEffect(() => {
-    if (id) refresh().catch(() => warn("Offline · showing saved balance"));
+    if (id) refresh().catch(() => warn("Offline, showing saved balance"));
   }, []);
   const connected = bridge?.connected(provider);
   function modal(s: string) {
@@ -150,7 +153,7 @@ function App() {
           : e.stage === "error"
             ? "Connection failed. Try again."
             : e.stage === "device"
-              ? "Device code · " + e.code
+              ? "Device code " + e.code
               : e.stage,
       );
       if (e.stage === "error") {
@@ -190,23 +193,36 @@ function App() {
         input,
     );
   }
-  const rows = items.map(([label, n, h, date]) => (
-    <button
-      className="row"
-      key={h}
-      onClick={() =>
-        navigator.clipboard
-          .writeText(h)
-          .then(() => warn("Transaction hash copied"))
-      }
-    >
-      <span>
-        {label}
-        <small>{date}</small>
-      </span>
-      {n} XLM <Copy size={15} />
-    </button>
-  ));
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    search("");
+  }, [tab]);
+  const rows = items
+    .filter(
+      (row) =>
+        tab !== "Activity" ||
+        row.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .map(([label, n, h, date]) => (
+      <button
+        className="row transfer"
+        key={h}
+        onClick={() =>
+          navigator.clipboard
+            .writeText(h)
+            .then(() => warn("Transaction hash copied"))
+        }
+      >
+        <div className="direction">
+          {n.startsWith("+") ? <ArrowDownLeft /> : <ArrowUpRight />}
+        </div>
+        <span>
+          {label}
+          <small>{date}</small>
+        </span>
+        {hidden ? "Hidden" : n + " XLM"}
+      </button>
+    ));
   const settings = (
     <>
       {providers.map((p, i) => (
@@ -235,10 +251,8 @@ function App() {
     <main>
       <header>
         <strong>{face}axo</strong>
-        <small>
-          <i /> Stellar Testnet
-        </small>
-        <button onClick={() => go("Settings")}>
+        <small>Stellar Testnet</small>
+        <button aria-label="Settings" onClick={() => go("Settings")}>
           <Settings2 />
         </button>
       </header>
@@ -248,13 +262,25 @@ function App() {
             <article>
               <div>
                 Total balance{" "}
-                <button onClick={() => hide(!hidden)}>
+                <button
+                  aria-label="Toggle balance"
+                  onClick={() => hide(!hidden)}
+                >
                   {hidden ? <EyeOff /> : <Eye />}
                 </button>
               </div>
-              <h1>
+              <h1
+                style={{
+                  fontSize:
+                    !hidden &&
+                    bal.toLocaleString("en-US", { maximumFractionDigits: 7 })
+                      .length > 10
+                      ? "6.3vw"
+                      : undefined,
+                }}
+              >
                 {hidden
-                  ? "••••"
+                  ? "Hidden"
                   : bal.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 7,
@@ -266,7 +292,13 @@ function App() {
                 <ChevronRight size={16} />
               </button>
               <footer>
-                <ShieldCheck size={16} /> ML-DSA-44 <b>✧</b>
+                <ShieldCheck size={16} /> ML-DSA-44{" "}
+                <button
+                  aria-label="Receive with QR"
+                  onClick={() => modal("Receive")}
+                >
+                  <QrCode size={22} />
+                </button>
               </footer>
             </article>
             <div className="actions">
@@ -290,31 +322,46 @@ function App() {
               <ChevronRight />
             </button>
             <h3>
-              Assets{" "}
+              Balance
               <button
+                aria-label="Refresh"
                 disabled={!id || !!busy}
                 onClick={() => task("Refreshing…", () => refresh())}
               >
                 <RefreshCw size={18} />
               </button>
             </h3>
-            <div className="row">
+            <button className="row asset" onClick={() => modal("Receive")}>
               <b className="stellar">⊜</b>
               <span>
                 Stellar<small>XLM</small>
               </span>
               {hidden
-                ? "••••"
+                ? "Hidden"
                 : bal.toLocaleString("en-US", { maximumFractionDigits: 7 }) +
                   " XLM"}
-            </div>
-            <h3>Recent activity</h3>
+            </button>
+            <h3>
+              Recent activity
+              <button className="all" onClick={() => go("Activity")}>
+                View all <ChevronRight size={15} />
+              </button>
+            </h3>
             {rows.slice(0, 2)}
           </>
         ) : tab === "Activity" ? (
           <>
             <h2>Activity</h2>
-            <p>On this device · Tap a transfer to copy its hash.</p>
+            <label className="search">
+              <Search size={20} />
+              <input
+                placeholder="Search transfers"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+            <p>Saved on this device. Tap to copy the transaction hash.</p>
+            {query && !rows.length && <p>No matching transfers</p>}
             {rows}
           </>
         ) : tab === "Settings" ? (
@@ -324,7 +371,7 @@ function App() {
             {settings}
             <h3>Security</h3>
             <p>
-              ML-DSA-44 vault · Testnet only. Your keys stay on this device.
+              ML-DSA-44 vault. Testnet only. Your keys stay on this device.
               Uninstalling removes access. No recovery or real assets.
             </p>
             <p>
@@ -334,14 +381,19 @@ function App() {
           </>
         ) : (
           <>
-            <h2>Axo AI</h2>
+            {!messages.length && (
+              <div className="welcome">
+                {face}
+                <h2>Ask Axo</h2>
+              </div>
+            )}
             <button
               className="row"
               disabled={!!busy}
               onClick={() => modal("AI accounts")}
             >
-              {provider === "codex" ? "ChatGPT" : "Claude"} ·{" "}
-              {connected ? "Connected" : "Connect"}
+              {provider === "codex" ? "ChatGPT" : "Claude"}{" "}
+              <small>{connected ? "Connected" : "Connect"}</small>
               <ChevronRight />
             </button>
             <button
@@ -352,13 +404,28 @@ function App() {
                 chat([]);
               }}
             >
-              Share balance & address, draft payments{" "}
-              <b>{access ? "On" : "Off"}</b>
+              <span>
+                Wallet access
+                <small>Read balance and address, draft payments</small>
+              </span>
+              <b className={access ? "on switch" : "switch"}>
+                {access ? "On" : "Off"}
+              </b>
             </button>
             <p>
-              Signing always requires review. Changing permissions clears this
-              chat. Never paste private keys.
+              You review every payment. Changing access clears this chat. Never
+              share private keys.
             </p>
+            {!messages.length && (
+              <div className="prompts">
+                {["How does this vault work?", "Help me send XLM"].map((q) => (
+                  <button key={q} onClick={() => type(q)}>
+                    {q}
+                    <ArrowUpRight size={17} />
+                  </button>
+                ))}
+              </div>
+            )}
             {messages.map((m, i) => (
               <div className={"bubble b" + (i % 2)} key={i}>
                 {m}
@@ -412,7 +479,7 @@ function App() {
               <>
                 {settings}
                 <p>
-                  {provider === "codex" ? "ChatGPT via Codex" : "Claude Code"} ·
+                  {provider === "codex" ? "ChatGPT via Codex" : "Claude Code"}.
                   Alpine Linux downloads on first use. Requires an eligible
                   subscription. Prompts go to the selected provider.
                 </p>
@@ -447,7 +514,8 @@ function App() {
                         : warn("Android required")
                     }
                   >
-                    {connected ? "Disconnect" : "Sign in"} · {provider}
+                    {connected ? "Disconnect" : "Sign in to"}{" "}
+                    {provider === "codex" ? "ChatGPT" : "Claude"}
                   </button>
                 )}
               </>
@@ -469,7 +537,7 @@ function App() {
             ) : sheet === "Receive" ? (
               <>
                 <QRCodeSVG value={id} marginSize={3} size={200} />
-                <p>Stellar Testnet · XLM via contract transfer</p>
+                <p>Stellar Testnet. XLM via contract transfer</p>
                 <p>{id}</p>
                 <button
                   className="primary"
@@ -483,7 +551,7 @@ function App() {
             ) : sheet === "Send" ? (
               <>
                 <input
-                  placeholder="Recipient · G… or C…"
+                  placeholder="Recipient (G or C address)"
                   value={to}
                   onChange={(e) => dest(e.target.value.trim())}
                 />
@@ -502,7 +570,7 @@ function App() {
                 <h2>{amount} XLM</h2>
                 <p>To {to}</p>
                 <p>
-                  Stellar Testnet · Fee paid separately by your test account.
+                  Stellar Testnet. Fee paid separately by your test account.
                 </p>
                 <button disabled={!!busy} className="primary" onClick={send}>
                   Sign & send
