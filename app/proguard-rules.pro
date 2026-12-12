@@ -1,1 +1,2 @@
 -keep class axo.Main$Bridge { *; }
+-dontwarn lombok.Generated

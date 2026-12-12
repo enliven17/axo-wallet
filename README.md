@@ -63,7 +63,15 @@ The signature covers the network ID, vault address, recipient, amount in stroops
 
 The [integration test](web/smoke.ts) created a vault, deposited 100 test XLM, checked rejection of a tampered signature in simulation and completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/f18a9f9b6a764cef5d4b88f80f7b42ea3e7755e00d80e83a01f14e67abb41c7f). The final balance was 99 XLM. Testnet resets can erase this record. Android installation, vault creation and funding were verified on the emulator. Live subscription login and chat still need end-to-end verification.
 
-This debug-signed preview has no security audit, biometric lock, recovery, automatic rent renewal or key rotation. Uninstalling or clearing app data loses access. WebView code handles unwrapped key material during use. PRoot shares the app UID and does not isolate untrusted clients. The permission switch controls prompt context and payment drafts. The model has no wallet signing tool. Post-quantum verification protects the vault withdrawal path only.
+## Recovery and signing
+
+Create a new wallet, record the 24 English words in numbered order and verify three words. Use **Settings > Security and recovery** to view them again or save an encrypted .axo file. Keep the file and its password separately. Choose **Import wallet** on a fresh installation. Existing installations keep their original keys. Pre-0.4 wallets use 64 random bytes and require a file backup after vault creation. Never uninstall before testing a backup on another device.
+
+New wallets use [BIP39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki) with 256 bits of entropy and an empty passphrase. Axo splits the 64-byte result into Ed25519 and ML-DSA-44 seeds. This is Axo-specific. An ordinary Stellar secret cannot recover the vault. A zero contract salt gives each payer a reproducible Testnet address. The app looks up the contract and verifies its code and public key. Network resets and expired contracts can still prevent access.
+
+The Android Keystore wraps local material with AES-GCM. Native Kotlin uses Bouncy Castle for signing and parses Stellar XDR before approval. With a device lock configured, Android prompts for biometrics or device credentials on unlock, export and approval. Without a lock this preview uses a warning and manual confirmation. This is an application-level gate. The Keystore key is not bound to authentication. Backup files use a random 16-byte salt, PBKDF2-HMAC-SHA512 with 600,000 iterations, and AES-256-GCM with a random 12-byte IV. Contacts, history and provider logins are excluded.
+
+This debug-signed Testnet preview has no security audit, automatic rent renewal or key rotation. PRoot shares the app UID and does not isolate untrusted clients. The permission switch controls prompt context and payment drafts. The model has no wallet signing tool. Post-quantum verification protects the vault withdrawal path only.
 
 ## Build locally
 
@@ -75,7 +83,7 @@ npm ci
 npx vitest run src/contacts.test.ts
 npm test
 cd ..
-./gradlew assembleRelease
+./gradlew testDebugUnitTest assembleRelease
 ```
 
 The test uses ephemeral keys and Friendbot. On Windows use `gradlew.bat assembleRelease`. Find the universal APK under `app/build/outputs/apk/release/`. Vite alone renders a non-signing preview with sample data.

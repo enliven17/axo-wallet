@@ -3,7 +3,6 @@ import {
   Asset,
   Contract,
   hash,
-  Keypair,
   nativeToScVal,
   Networks,
   Operation,
@@ -12,7 +11,6 @@ import {
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
-import { ml_dsa44 } from "@noble/post-quantum/ml-dsa.js";
 
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
 const networkPassphrase = Networks.TESTNET;
@@ -30,12 +28,31 @@ export function units(s: string) {
   if (!n) throw Error("Enter an amount.");
   return n;
 }
-export function account(seed: Uint8Array) {
-  const fee = Keypair.fromRawEd25519Seed(seed.slice(0, 32));
-  const pq = ml_dsa44.keygen(seed.slice(32));
+export function account(keys: {
+  payer: string;
+  pq: Uint8Array;
+  expected?: string;
+  sign: (kind: "fee" | "payment", raw: Uint8Array) => Promise<Uint8Array>;
+}) {
+  const {payer, pq, expected} = keys;
+  async function discover() {
+    if (!expected) return "";
+    const {entries} = await server.getLedgerEntries(new Contract(expected).getFootprint());
+    if (!entries.length) return "";
+    const data=entries[0].val;
+    if(data.type!=="contractData" || data.contractData.val.type!=="scvContractInstance") throw Error("Missing vault.");
+    const instance=data.contractData.val.instance;
+    const value=instance.storage?.find(entry=>scValToNative(entry.key)==="key")?.val;
+    const key=value?.type==="scvBytes" && value.bytes.value;
+    const wasm=new Uint8Array(await (await fetch("./axo.wasm")).arrayBuffer());
+    const code=instance.executable.type==="contractExecutableWasm" && instance.executable.wasmHash.value;
+    if (!key || key.length!==pq.length || !pq.every((v,i)=>v===key[i]) || !code || !hash(wasm).every((v,i)=>v===code[i]))
+      throw Error("Vault verification failed.");
+    return expected;
+  }
   async function run(op: xdr.Operation, read = false) {
     const tx = new TransactionBuilder(
-      await server.getAccount(fee.publicKey()),
+      await server.getAccount(payer),
       { fee: "1000", networkPassphrase },
     )
       .addOperation(op)
@@ -46,7 +63,8 @@ export function account(seed: Uint8Array) {
       throw Error("error" in sim ? sim.error : "Restore required");
     if (read) return scValToNative(sim.result!.retval);
     const prepared = rpc.assembleTransaction(tx, sim).build();
-    prepared.sign(fee);
+    const signature=await keys.sign("fee",prepared.signatureBase());
+    prepared.addSignature(payer,btoa(String.fromCharCode(...signature)));
     const result = await server.sendTransaction(prepared);
     if (result.status === "ERROR") throw Error("Rejected by Stellar");
     for (let i = 0; i < 40; i++) {
@@ -62,19 +80,23 @@ export function account(seed: Uint8Array) {
     throw Error("Status unknown. Check " + result.hash);
   }
   return {
-    payer: fee.publicKey(),
+    payer,
+    discover,
     async deploy(wasm: Uint8Array) {
+      const existing=await discover();
+      if(existing) return existing;
       try {
-        await server.getAccount(fee.publicKey());
+        await server.getAccount(payer);
       } catch {
-        await server.requestAirdrop(fee.publicKey());
+        await server.requestAirdrop(payer);
       }
       await run(Operation.uploadContractWasm({ wasm }));
       const r = await run(
         Operation.createCustomContract({
-          address: new Address(fee.publicKey()),
+          address: new Address(payer),
+          salt:new Uint8Array(32),
           wasmHash: hash(wasm),
-          constructorArgs: [bytes(pq.publicKey), addr(asset)],
+          constructorArgs: [bytes(pq), addr(asset)],
         }),
       );
       return String(r.value);
@@ -83,7 +105,7 @@ export function account(seed: Uint8Array) {
       return run(
         new Contract(asset).call(
           "transfer",
-          addr(fee.publicKey()),
+          addr(payer),
           addr(id),
           integer(units("100")),
         ),
@@ -111,7 +133,7 @@ export function account(seed: Uint8Array) {
         nonce,
         expiry,
       ]).toXDR();
-      const sig = ml_dsa44.sign(msg, pq.secretKey);
+      const sig = await keys.sign("payment",msg);
       if (tamper) sig[0] ^= 1;
       return run(c.call("send", addr(to), amount, expiry, bytes(sig)));
     },

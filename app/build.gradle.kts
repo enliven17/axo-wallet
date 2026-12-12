@@ -11,8 +11,8 @@ android {
         applicationId = "app.axo.wallet"
         minSdk = 29
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.1"
+        versionCode = 6
+        versionName = "0.4.0"
     }
 
     // One APK per ABI (phones get arm64, the emulator x86_64) plus a universal one with both
@@ -51,6 +51,10 @@ android {
 }
 
 dependencies {
+    implementation("com.google.code.gson:gson:2.13.2")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.84")
+    implementation("network.lightsail:stellar-sdk:3.1.0") { isTransitive = false }
+    testImplementation("junit:junit:4.13.2")
     implementation("androidx.webkit:webkit:1.12.1")
 }
 // The UI is a Vite app in /web, built into assets before every Android build

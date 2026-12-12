@@ -1,0 +1,294 @@
+package axo
+
+import android.app.*
+import app.axo.wallet.R
+import android.hardware.biometrics.*
+import android.content.Intent
+import android.net.Uri
+import android.os.*
+import android.security.keystore.*
+import android.text.InputType
+import android.util.Base64
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.*
+import java.security.KeyStore
+import javax.crypto.*
+import javax.crypto.spec.GCMParameterSpec
+import kotlin.concurrent.thread
+import org.json.JSONObject
+
+private fun ByteArray.b64()=Base64.encodeToString(this,Base64.NO_WRAP)
+private fun String.decode()=Base64.decode(this,Base64.NO_WRAP)
+
+class Wallet(private val app:Main) {
+    private val prefs=app.prefs
+    private val recovery by lazy { Recovery(app.assets.open("english.txt").bufferedReader().use{it.readLines()}) }
+    private val secure get()=app.getSystemService(KeyguardManager::class.java).isDeviceSecure
+    private val exists get()=prefs.contains("seed")
+    private val vault get()=prefs.getString("contract","")!!
+    private var exporting:ByteArray?=null
+    @Volatile private var active=false
+    private var pending=false
+    private var background=false
+    private var loaded=false
+    private var dialog:AlertDialog?=null
+    @Volatile var identity=""
+        private set
+
+    private fun key(create:Boolean):java.security.Key {
+        val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
+        store.getKey("axo",null)?.let{return it}
+        check(create && !exists)
+        return KeyGenerator.getInstance("AES","AndroidKeyStore").run {
+            init(KeyGenParameterSpec.Builder("axo",KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes("GCM").setKeySize(256).setEncryptionPaddings("NoPadding").build())
+            generateKey()
+        }
+    }
+    private fun read():ByteArray {
+        val data=prefs.getString("seed",null)!!.decode()
+        return Cipher.getInstance("AES/GCM/NoPadding").run {
+            init(Cipher.DECRYPT_MODE,key(false),GCMParameterSpec(128,data,0,12))
+            doFinal(data,12,data.size-12)
+        }
+    }
+    private fun signer(material:ByteArray):Signer {
+        val seed=recovery.seed(material)
+        return try { Signer(seed) } finally { seed.fill(0) }
+    }
+    private fun info(keys:Signer,legacy:Boolean)=JSONObject().put("fee",keys.fee.b64())
+        .put("pq",keys.pq.b64()).put("expected",keys.expected).put("legacy",legacy)
+        .put("vault",vault).put("secure",secure).toString()
+
+    private fun open(material:ByteArray?=null,id:String="") {
+        val raw=material ?: try { read() } catch(_:Exception) {
+            return locked("Cannot read this wallet. Keep the app data and check your backup.")
+        }
+        try {
+            val keys=signer(raw)
+            if(material!=null) {
+                check(!exists)
+                require(raw.size==64 || id.isEmpty() || id==keys.expected)
+                val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE,key(true))
+                check(prefs.edit().putString("seed",(cipher.iv+cipher.doFinal(raw)).b64())
+                    .putString("contract",id).commit())
+            }
+            identity=info(keys,raw.size==64)
+            active=true
+            app.web.visibility=android.view.View.VISIBLE
+            if(!loaded) {
+                loaded=true
+                app.web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
+            }
+        } catch(_:Exception){ locked("Unable to open this wallet.") }
+        finally { raw.fill(0) }
+    }
+    @Synchronized fun register(id:String):Boolean {
+        if(!active || !id.matches(Regex("C[A-Z2-7]{55}"))) return false
+        if(vault.isNotEmpty()) return vault==id
+        val meta=JSONObject(identity)
+        if(id!=meta.getString("expected") && !meta.getBoolean("legacy")) return false
+        if(!prefs.edit().putString("contract",id).commit()) return false
+        identity=meta.put("vault",id).toString()
+        return true
+    }
+    private fun toast(s:String)=Toast.makeText(app,s,Toast.LENGTH_LONG).show()
+    private fun field(hint:String,phrase:Boolean=false)=EditText(app).apply {
+        this.hint=hint
+        inputType=InputType.TYPE_CLASS_TEXT or (if(phrase)
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            else InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        imeOptions=EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+        importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        isSaveEnabled=false
+    }
+    private fun panel(title:String,text:String,yes:String,no:String="Cancel",
+                      fields:List<EditText> = emptyList(),cancel:()->Unit={},ok:()->Unit) {
+        val dp=app.resources.displayMetrics.density
+        val box=LinearLayout(app).apply {
+            orientation=LinearLayout.VERTICAL
+            val pad=(24*dp).toInt()
+            setPadding(pad,pad,pad,pad/2)
+            addView(ImageView(app).apply{setImageResource(R.drawable.axo)},(48*dp).toInt(),(48*dp).toInt())
+            addView(TextView(app).apply{this.text=title;textSize=24f;setTextColor(-1);setPadding(0,pad/2,0,pad/2)})
+            addView(TextView(app).apply{this.text=text;textSize=16f;setTextColor(0xffc9d9e8.toInt());setLineSpacing(5*dp,1f)})
+            fields.forEach{addView(it)}
+        }
+        dialog=AlertDialog.Builder(app,android.R.style.Theme_Material_Dialog_Alert)
+            .setView(ScrollView(app).apply{addView(box)})
+            .setCancelable(false).setPositiveButton(yes){_,_->ok()}
+            .apply{if(no.isNotEmpty())setNegativeButton(no){_,_->cancel()}}
+            .create().apply {
+                window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply{
+                    setColor(0xff10151e.toInt());cornerRadius=22*dp
+                })
+                setOnDismissListener { if(dialog===it)dialog=null }
+                show()
+                getButton(-1).setTextColor(0xff64ddff.toInt())
+                getButton(-2).setTextColor(0xffbdc8d5.toInt())
+            }
+    }
+    private fun auth(title:String,fail:()->Unit,ok:()->Unit) {
+        if(background || pending) return fail()
+        if(!secure) {
+            panel(title,"No screen lock is set. Enable a PIN or biometrics in Android settings to protect Axo. Use test funds only.","Continue",cancel=fail,ok=ok)
+            return
+        }
+        pending=true
+        val builder=BiometricPrompt.Builder(app).setTitle(title)
+        if(Build.VERSION.SDK_INT>=30) builder.setAllowedAuthenticators(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+        else builder.setDeviceCredentialAllowed(true)
+        builder.build().authenticate(CancellationSignal(),app.mainExecutor,object:BiometricPrompt.AuthenticationCallback(){
+            override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult) {
+                pending=false
+                if(background) fail() else ok()
+            }
+            override fun onAuthenticationError(code:Int,msg:CharSequence) {pending=false;fail()}
+        })
+    }
+    fun start() { if(exists) unlock() else welcome() }
+    private fun unlock()=auth("Unlock Axo Wallet",{locked("Verify your identity to continue.")}){open()}
+    private fun locked(message:String) {
+        panel("Axo Wallet",message,"Unlock","Close",cancel={app.finish()}){start()}
+    }
+    fun stop(){
+        background=true
+        if(!pending && active){
+            active=false
+            app.web.visibility=android.view.View.INVISIBLE
+            dialog?.takeIf{it.isShowing}?.let {
+                if(it.getButton(-2)?.visibility==android.view.View.VISIBLE) it.getButton(-2).performClick()
+                else it.dismiss()
+            }
+        }
+    }
+    fun resume(){
+        background=false
+        if(loaded && !active && !pending) unlock()
+    }
+    private fun welcome(){
+        panel("Axo Wallet","Stellar Testnet\n\nCreate a wallet with 24 recovery words or restore an Axo wallet on this device. Never share your words, even with Axo AI.","Create wallet","Import wallet",cancel={imports()}){
+            showPhrase(randomBytes(32),true)
+        }
+    }
+    private fun imports(){
+        panel("Import wallet","Use your 24 Axo words or an encrypted .axo backup. Other Stellar wallets use different key paths.","24 words","Backup file",cancel={
+            app.startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),71)
+        }){
+            val input=field("24 words in order",true)
+            panel("Recovery phrase","Enter your English Axo phrase on this device.","Restore",fields=listOf(input),cancel={welcome()}){
+                val data=runCatching{recovery.parse(input.text.toString())}.getOrNull()
+                input.text.clear()
+                if(data==null){toast("Check the words, order and checksum.");welcome()} else open(data)
+            }
+        }
+    }
+    private fun showPhrase(data:ByteArray,creating:Boolean) {
+        val words=recovery.phrase(data).split(" ")
+        val lines=(0..11).joinToString("\n"){(it+1).toString()+". "+words[it]+"       "+(it+13)+". "+words[it+12]}
+        panel("Recovery phrase","Write these down in numbered order. Store offline. Anyone with these words controls your funds.\n\n"+lines,
+            if(creating)"Verify" else "Done",if(creating)"Cancel" else "",cancel={data.fill(0);welcome()}){
+            if(!creating) data.fill(0) else {
+                val positions=(1..24).shuffled(java.security.SecureRandom()).take(3).sorted()
+                val fields=positions.map{field("Word "+it)}
+                panel("Check your backup","Enter the requested words from your paper copy.","Create","Review",fields,{showPhrase(data,true)}){
+                    val correct=positions.indices.all{fields[it].text.toString().trim()==words[positions[it]-1]}
+                    fields.forEach{it.text.clear()}
+                    if(correct)open(data) else {toast("Words did not match.");showPhrase(data,true)}
+                }
+            }
+        }
+    }
+    fun manage(op:String){
+        if(!active || pending || dialog?.isShowing==true)return
+        auth("Wallet security",{}) {
+            if(!active)return@auth
+            if(op=="phrase") {
+                val data=read()
+                if(data.size==32)showPhrase(data,false) else {data.fill(0);toast("Use an encrypted backup for this wallet.")}
+            } else if(op=="backup") password(null)
+        }
+    }
+    private fun password(file:ByteArray?) {
+        val exportingNow=file==null
+        val first=field("Backup password")
+        val second=field("Repeat password")
+        panel(if(exportingNow)"Encrypted backup" else "Restore backup",
+            if(exportingNow)"Use at least 12 characters. Keep the password separate. Axo cannot reset it. Only keys and the vault address are included." else "Enter the password used when exporting this Axo file.",
+            if(exportingNow)"Save file" else "Restore",fields=if(exportingNow)listOf(first,second) else listOf(first),cancel={if(!exists)welcome()}){
+            val pass=first.text.toString().toCharArray()
+            val valid=pass.size>=12 && (!exportingNow || first.text.toString()==second.text.toString())
+            first.text.clear();second.text.clear()
+            if(!valid){pass.fill('\u0000');toast("Check password length and confirmation.");password(file);return@panel}
+            toast("Processing backup?")
+            thread {
+                try {
+                    if(file==null) {
+                        val data=read()
+                        val result=try { Backup.pack(data,vault,pass) } finally { data.fill(0) }
+                        app.runOnUiThread {
+                            if(!active || app.isDestroyed)return@runOnUiThread
+                            exporting=result
+                            app.startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT)
+                                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
+                                .putExtra(Intent.EXTRA_TITLE,"Axo-Testnet.axo"),72)
+                        }
+                    } else {
+                        val (raw,id)=Backup.unpack(file,pass)
+                        app.runOnUiThread { if(!app.isDestroyed && !background)open(raw,id) else raw.fill(0) }
+                    }
+                } catch(_:Exception){app.runOnUiThread { toast("Check your password and backup file.");if(!exists)welcome() }}
+                finally {pass.fill('\u0000')}
+            }
+        }
+    }
+    fun result(code:Int,uri:Uri?) {
+        if(code==71 && !exists) {
+            if(uri==null)return welcome()
+            try {
+                val data=app.contentResolver.openInputStream(uri)!!.use {input->
+                    val buf=ByteArray(201)
+                    var n=0
+                    while(n<buf.size) {
+                        val count=input.read(buf,n,buf.size-n)
+                        if(count<=0)break
+                        n+=count
+                    }
+                    require(n in 89..200)
+                    buf.copyOf(n)
+                }
+                password(data)
+            } catch(_:Exception){toast("Invalid Axo file.");welcome()}
+        }
+        if(code==72) {
+            val data=exporting
+            exporting=null
+            if(uri!=null && data!=null)try {
+                app.contentResolver.openOutputStream(uri,"wt")!!.use{it.write(data)}
+                toast("Encrypted backup saved")
+            } catch(_:Exception){toast("Could not save backup. Try another location.")}
+        }
+    }
+    fun sign(kind:String,encoded:String) {
+        fun finish(sig:String="")=app.web.evaluateJavascript("window.axoSigned?.("+JSONObject.quote(sig)+")",null)
+        if(!active || pending || dialog?.isShowing==true || encoded.length>250000)return finish()
+        val payment=kind=="payment"
+        try {
+            require(payment || kind=="fee")
+            val raw=encoded.decode()
+            val material=read()
+            val keys=try{signer(material)}finally{material.fill(0)}
+            val review=if(payment)keys.reviewPayment(raw,vault) else
+                keys.reviewFee(raw,vault,app.assets.open("web/axo.wasm").use{it.readBytes()})
+            panel(if(payment)"Authorize payment" else "Sign transaction",review,"Approve",cancel={finish()}){
+                auth("Confirm on Stellar Testnet",{finish()}){
+                    if(active) finish(runCatching{keys.sign(payment,raw).b64()}.getOrDefault("")) else finish()
+                }
+            }
+        } catch(_:Exception){toast("Transaction validation failed.");finish()}
+    }
+}

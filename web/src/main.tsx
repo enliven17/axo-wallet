@@ -43,11 +43,27 @@ import "./style.css";
 const bridge = (window as any).Axo;
 const store = localStorage;
 const demo = !bridge;
-const axo = account(
-  demo
-    ? crypto.getRandomValues(new Uint8Array(64))
-    : Uint8Array.from(atob(bridge.seed()), (c) => c.charCodeAt(0)),
-);
+const identity = bridge && JSON.parse(bridge.identity());
+const decode=(value:string)=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const axo = account({
+  payer: demo ? "" : StrKey.encodeEd25519PublicKey(decode(identity.fee)),
+  pq: demo ? new Uint8Array() : decode(identity.pq),
+  expected:identity?.expected,
+  sign(kind,raw){
+    return new Promise((resolve,reject)=>{
+      const w=window as any;
+      if (!bridge || w.axoSigned) return reject(Error("Signer unavailable."));
+      w.axoSigned=(sig:string)=>{
+        delete w.axoSigned;
+        if(sig) resolve(decode(sig));
+        else reject(Error("Signature declined or transaction invalid."));
+      };
+      bridge.sign(kind,btoa(Array.from(raw,c=>String.fromCharCode(c)).join("")));
+    });
+  }
+});
+const savedVault = identity?.vault || (identity?.legacy && StrKey.isValidContract(store.vault||"") && bridge.register(store.vault) ? store.vault : "");
+
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-5);
 const face = <img src="./axo.svg" width="34" alt="" />;
 const providers = ["codex", "claude"];
@@ -75,7 +91,7 @@ function App() {
 
   const [accepted, accept] = useState(false);
   const [query, search] = useState("");
-  const [id, setId] = useState<string>(demo ? "" : store.vault || "");
+  const [id, setId] = useState<string>(savedVault);
   const [tab, setTab] = useState("Wallet"),
     [sheet, open] = useState(""),
     [hidden, hide] = useState(store.hide === "1");
@@ -97,6 +113,9 @@ function App() {
     [code, enter] = useState("");
   useEffect(() => {
     if (id) refresh();
+    else if(!demo) axo.discover().then(v=>{
+      if(v && bridge.register(v)){ setId(v); refresh(v); }
+    }).catch(()=>offline(true));
   }, []);
   const connected = bridge?.connected(provider);
   const [contacts, setContacts] = useState<Contact[]>(() =>
@@ -290,7 +309,7 @@ function App() {
           new Uint8Array(await (await fetch("./axo.wasm")).arrayBuffer()),
         );
         if (!StrKey.isValidContract(v)) throw Error("Invalid vault");
-        store.vault = v;
+        if(!bridge.register(v)) throw Error("Cannot save vault address.");
         setId(v);
       }
       work("Funding vault…");
@@ -897,10 +916,11 @@ function App() {
                   <span>Using Axo Wallet</span>
                   <ChevronRight />
                 </button>
+                <button className="row" onClick={() => modal("Website analytics")}><ShieldCheck/><span>Privacy</span><ChevronRight/></button>
                 <button className="row" onClick={() => modal("About Axo")}>
                   <Info />
                   <span>About Axo</span>
-                  <small>v0.3.0</small>
+                  <small>v0.4.0</small>
                   <ChevronRight />
                 </button>
               </div>
@@ -1061,8 +1081,7 @@ function App() {
                         checked={accepted}
                         onChange={(e) => accept(e.target.checked)}
                       />
-                      I understand there is no recovery if I clear app data or
-                      lose this device.
+                      I have saved my Axo recovery words or will export an encrypted backup after setup.
                     </label>
                   )}
                   <button
@@ -1102,6 +1121,14 @@ function App() {
                     Show QR code
                   </button>
                 </>
+              ) : sheet === "Website analytics" ? (
+                <>
+                  <h3>Android app</h3>
+                  <p>Stellarcope does not run in this app. Wallet activity, chat and contacts are excluded from website analytics.</p>
+                  <h3>axowallet.xyz</h3>
+                  <p>Website analytics are optional. Manage your choice in Privacy on the website.</p>
+                  <button className="row" onClick={()=>bridge ? bridge.privacy() : window.open("https://stellarcope.xyz/docs/data-processing","_blank","noopener")}>Stellarcope data processing<ArrowUpRight/></button>
+                </>
               ) : sheet === "Vault security" ? (
                 <>
                   <div className="summary">
@@ -1116,9 +1143,15 @@ function App() {
                   </p>
                   <h3>Storage and recovery</h3>
                   <p>
-                    Android Keystore protects your saved seed. Clearing app
-                    data, losing this device or uninstalling Axo removes access.
-                    There is no recovery.
+                    {identity?.secure ? "Android verifies your identity when opening Axo, signing or accessing backups." : "Set a screen lock in Android to enable device verification."}
+                    {" "}{identity?.legacy ? "This earlier wallet needs an encrypted file. Export again after creating a vault." : "Restore with 24 Axo words or a password-protected file."}
+                  </p>
+                  {bridge && <div className="group">
+                  {!identity.legacy && <button className="row" onClick={()=>bridge.manage("phrase")}><Eye/>Show recovery phrase<ChevronRight/></button>}
+                  <button className="row" onClick={()=>bridge.manage("backup")}><LockKeyhole/>Export encrypted backup<ChevronRight/></button>
+                  </div>}
+                  <p>
+                    Choose Import wallet on a fresh installation. Never enter recovery words in chat. Keep a copy offline before uninstalling.
                   </p>
                   <h3>AI permissions</h3>
                   <p>
@@ -1443,8 +1476,7 @@ function App() {
                   </p>
                   <h3>Can I recover my wallet?</h3>
                   <p>
-                    No. Uninstalling the app removes access. Testnet may also
-                    reset at any time.
+                    Use Import wallet on a fresh installation. Earlier versions require a backup file exported after vault setup. Testnet can reset at any time.
                   </p>
                 </>
               ) : (
@@ -1452,7 +1484,7 @@ function App() {
                   <div className="summary">
                     <Flow />
                     {face}
-                    <h3>Axo Wallet</h3>Version 0.3.1
+                    <h3>Axo Wallet</h3>Version 0.4.0
                   </div>
                   <p>
                     Android preview for Stellar Testnet. This software uses a
@@ -1461,7 +1493,7 @@ function App() {
                   </p>
                   <p>
                     Includes the Nimbus Linux runtime, Stellar SDK and ML-DSA-44
-                    from Noble.
+                    from Bouncy Castle.
                   </p>
                 </>
               )}

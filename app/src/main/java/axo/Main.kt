@@ -3,14 +3,9 @@ import android.app.Activity
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
-import android.security.keystore.*
-import android.util.Base64
 import android.webkit.*
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
-import java.security.KeyStore
-import javax.crypto.*
-import javax.crypto.spec.GCMParameterSpec
 import kotlin.concurrent.thread
 
 class Main: Activity(){
@@ -21,27 +16,20 @@ class Main: Activity(){
     fun emit(data:JSONObject)=runOnUiThread {
         web.evaluateJavascript("window.eventAxo?.("+data.toString()+")",null)
     }
+    val wallet by lazy { Wallet(this) }
+    override fun onStop(){ wallet.stop();super.onStop() }
+    override fun onResume(){ super.onResume();wallet.resume() }
+    override fun onActivityResult(request:Int,result:Int,data:Intent?){
+        super.onActivityResult(request,result,data)
+        wallet.result(request,if(result==RESULT_OK)data?.data else null)
+    }
     inner class Bridge {
-        @JavascriptInterface @Synchronized fun seed():String {
-            val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
-            val key=store.getKey("axo",null) ?: KeyGenerator.getInstance("AES","AndroidKeyStore").run {
-                init(KeyGenParameterSpec.Builder("axo",KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
-                generateKey()
-            }
-            val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-            val saved=prefs.getString("seed",null)
-            val raw=if(saved==null){
-                val bytes=ByteArray(64).also{java.security.SecureRandom().nextBytes(it)}
-                cipher.init(Cipher.ENCRYPT_MODE,key)
-                check(prefs.edit().putString("seed",Base64.encodeToString(cipher.iv+cipher.doFinal(bytes),2)).commit())
-                bytes
-            }else{
-                val data=Base64.decode(saved,2)
-                cipher.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,data,0,12))
-                cipher.doFinal(data,12,data.size-12)
-            }
-            return Base64.encodeToString(raw,2)
+        @JavascriptInterface fun identity()=wallet.identity
+        @JavascriptInterface fun register(id:String)=wallet.register(id)
+        @JavascriptInterface fun manage(op:String)=runOnUiThread{wallet.manage(op)}
+        @JavascriptInterface fun sign(kind:String,raw:String)=runOnUiThread{wallet.sign(kind,raw)}
+        @JavascriptInterface fun privacy()=runOnUiThread {
+            startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://stellarcope.xyz/docs/data-processing")))
         }
         @JavascriptInterface fun connected(id:String)=provider(id).isConnected(linux,prefs)
         fun provider(id:String):Provider=if(id=="claude") ClaudeProvider else CodexProvider
@@ -98,6 +86,7 @@ class Main: Activity(){
             override fun shouldInterceptRequest(v:WebView,r:WebResourceRequest)=loader.shouldInterceptRequest(r.url)
         }
         web.addJavascriptInterface(Bridge(),"Axo")
-        web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        wallet.start()
     }
 }
