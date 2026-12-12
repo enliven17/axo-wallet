@@ -251,7 +251,9 @@ function App() {
     <main>
       <header>
         <strong>{face}axo</strong>
-        <small>Stellar Testnet</small>
+        <small className="network">
+          <img src="./stellar.svg" alt="Stellar" /> Testnet
+        </small>
         <button aria-label="Settings" onClick={() => go("Settings")}>
           <Settings2 />
         </button>
@@ -332,7 +334,9 @@ function App() {
               </button>
             </h3>
             <button className="row asset" onClick={() => modal("Receive")}>
-              <b className="stellar">⊜</b>
+              <b className="stellar">
+                <img src="./stellar.svg" alt="" />
+              </b>
               <span>
                 Stellar<small>XLM</small>
               </span>

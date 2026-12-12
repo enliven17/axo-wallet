@@ -249,7 +249,7 @@ nav button {
   font-size: 33px;
   width: 44px;
   height: 44px;
-  transform: rotate(-25deg);
+  overflow: hidden;
 }
 small,
 p {
@@ -541,4 +541,23 @@ article h1:has(em) {
     flex-direction: column;
     padding: 10px 0;
   }
+}
+
+.stellar img {
+  width: 31px;
+  height: 26px;
+  object-fit: cover;
+  object-position: left center;
+}
+header .network {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  font-size: 12px;
+}
+.network img {
+  filter: invert(1);
+  width: auto;
+  height: 16px;
 }
