@@ -6,3 +6,5 @@ local.properties
 web/node_modules/
 web/dist/
 app/src/main/assets/web/
+
+.vercel/

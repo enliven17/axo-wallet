@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"><b>Download Android APK</b></a>
-  &nbsp;&nbsp;&nbsp; <a href="https://enliven17.github.io/axo-wallet/">Explore the wallet</a>
+  &nbsp;&nbsp;&nbsp; <a href="https://axowallet.xyz/">Explore the wallet</a>
   &nbsp;&nbsp;&nbsp; <a href="https://github.com/enliven17/axo-wallet/releases">Release notes</a>
   &nbsp;&nbsp;&nbsp; <a href="brand/">Brand assets</a>
 </p>
@@ -83,6 +83,10 @@ The test uses ephemeral keys and Friendbot. On Windows use `gradlew.bat assemble
 For contract changes use Stellar CLI 30, Rust 1.98.1 and the wasm32v1-none target. Run `stellar contract build` inside `vault` and copy `target/wasm32v1-none/release/axo.wasm` to `web/public` before rebuilding Android.
 
 Run `python -m http.server 4173 --directory docs --bind 127.0.0.1` to preview the [landing page](http://127.0.0.1:4173/). GSAP and Lenis are served locally. The WebGL background uses point sprites and respects reduced motion.
+
+## Website analytics
+
+[axowallet.xyz](https://axowallet.xyz/) uses the [Stellarcope pilot](https://stellarcope.xyz/docs) on the public page after opt-in. Open Privacy in the footer to change your choice. The tracker records page views and clicks on downloads, repository links, releases and tour steps. A click is not an installation. The Android app does not load this tracker. Contact data, balances, transaction details and chat content are not analytics properties.
 
 ## Credits
 

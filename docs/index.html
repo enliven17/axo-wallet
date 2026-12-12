@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Axo Wallet | Stellar on Android</title>
+    <title>Axo Wallet | Stellar on Android</title><link rel="canonical" href="https://axowallet.xyz/" />
     <meta
       name="description"
       content="Download Axo Wallet for Android. Try post-quantum payments on Stellar Testnet and chat with your own AI account."
@@ -23,6 +23,7 @@
     <script defer src="vendor/lenis.min.js"></script>
     <script type="module" src="particles.js"></script>
     <script defer src="motion.js"></script>
+<meta name="stellarcope-verify" content="fb24463011b135b091baa655cf0e1d0e4f3d28918b94949d" /><script defer src="analytics.js" data-host="axowallet.xyz" data-site="axo-wallet_web"></script>
   </head>
   <body id="top" class="static">
     <div class="splash" aria-hidden="true">
@@ -179,7 +180,17 @@
     <footer class="wrap">
       <a href="#top" class="brand"><img src="axo.svg" alt="" />axo</a
       ><a href="https://github.com/enliven17/axo-wallet/releases">Releases ↗</a
-      ><a href="#top">Back to top ↑</a>
+      ><button id="privacy-settings">Privacy</button><a href="#top">Back to top ↑</a>
     </footer>
-  </body>
+  <div id="analytics-choice" hidden>Allow optional website analytics?<button>Review</button><button>Keep off</button></div>
+<dialog id="privacy" aria-labelledby="privacy-title" data-lenis-prevent>
+<form method="dialog"><button aria-label="Close">×</button></form>
+<h3 id="privacy-title">Website analytics</h3>
+<output></output>
+<p>With your permission, Stellarcope measures public page views, APK download clicks, tour selections and links to GitHub. A download click does not confirm an installation.</p>
+<p>The US-hosted pilot processes IP and browser information to calculate a daily visitor hash. It also receives the page path, referral domain, campaign labels, device and country information. This site saves your choice in this browser.</p>
+<p>The Android app is separate. This tracker has no access to your wallet, contacts or chat. Change your choice here at any time.</p>
+<a href="https://stellarcope.xyz/docs/data-processing">Stellarcope data processing ↗</a>
+<div><button id="decline">Keep off</button><button id="allow">Allow analytics</button></div>
+</dialog></body>
 </html>
