@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Axo brand exports</title>
+  <style>
+    @font-face {
+      font-family: M;
+      src: url(../docs/manrope-latin-wght-normal.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #222;
+      color: white;
+      font-family: M, sans-serif;
+    }
+    section {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-content: center;
+      background: #040509;
+      overflow: hidden;
+      width: 1500px;
+      height: 500px;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    section:before,
+    section:after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      z-index: -1;
+      transform: rotate(-24deg);
+      background:
+        radial-gradient(
+          ellipse 24% 12% at 25% 30%,
+          #8cffff,
+          #00beff 28%,
+          #002bff 57%,
+          transparent
+        ),
+        radial-gradient(
+          ellipse 30% 21% at 17% 44%,
+          #0bf,
+          #0029fe 36%,
+          transparent
+        ),
+        radial-gradient(
+          ellipse 27% 10% at 78% 70%,
+          white,
+          #19eaff 25%,
+          #007aff 46%,
+          transparent
+        ),
+        radial-gradient(
+          ellipse 30% 23% at 86% 55%,
+          #0df,
+          #0034ff 37%,
+          transparent
+        );
+    }
+    section:after {
+      inset: 0;
+      transform: none;
+      background: url(../docs/noise.svg);
+      mix-blend-mode: overlay;
+    }
+    b {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      align-items: center;
+      font-weight: 850;
+      font-size: 162px;
+      letter-spacing: -0.08em;
+      line-height: 1;
+    }
+    b img {
+      width: 168px;
+      transform: translateY(10px);
+    }
+    p {
+      letter-spacing: -0.045em;
+      font-size: 38px;
+      font-weight: 550;
+      margin: 32px auto 0;
+    }
+    #profile {
+      width: 800px;
+      height: 800px;
+    }
+    #profile:before {
+      background:
+        radial-gradient(
+          ellipse 45% 28% at 45% 81%,
+          white,
+          #0cf 28%,
+          #0037ff 54%,
+          transparent
+        ),
+        radial-gradient(ellipse closest-side, #073588, transparent 70%);
+      transform: none;
+    }
+    #profile img {
+      width: 570px;
+    }
+    #readme {
+      width: 1600px;
+      height: 540px;
+    }
+    #readme b {
+      font-size: 132px;
+      gap: 24px;
+    }
+    #readme img {
+      width: 142px;
+    }
+    #readme p {
+      font-size: 35px;
+      color: #b6eaff;
+    }
+  </style>
+  <section id="x">
+    <b><img src="axo.svg" alt="" />axo</b>
+    <p>Your wallet. Your call.</p>
+  </section>
+  <section id="profile"><img src="axo.svg" alt="Axo" /></section>
+  <section id="readme">
+    <b><img src="axo.svg" alt="" />Axo Wallet</b>
+    <p>Post-quantum payments on Stellar Testnet</p>
+  </section>
+</html>
