@@ -20,20 +20,33 @@ Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hack
   <img src="brand/screens/activity.png" width="24%" alt="Searchable local activity">
 </p>
 
-These screens come from the Android emulator running v0.2.1. The website also includes an illustrative payment walkthrough.
+These screens come from the Android emulator running v0.3.0. The website also includes an illustrative payment walkthrough.
 
 ## Try a transfer
 
 1. Install the universal APK on Android 10 or newer with a current Android System WebView. The supported architectures are arm64 and x86_64.
-2. Tap **Add funds** to create a vault. Friendbot funds a separate fee account. Axo uploads the contract, deploys your vault and deposits 100 test XLM.
+2. Tap **Set up wallet** to create a vault. Friendbot funds a separate fee account. Axo uploads the contract, deploys your vault and deposits 100 test XLM.
 3. Open **Receive** on a second device and copy the contract address. You can also use an existing Stellar Testnet account as the destination.
-4. On the first device, tap **Send**, enter 1 XLM and review the full address before signing. Tap the payment in **Activity** to copy its transaction hash. Refresh the receiving balance manually.
+4. On the first device, tap **Send**, enter 1 XLM and review the full address before signing. Tap the payment in **Activity** to review its details and copy its transaction hash. Refresh the receiving balance manually.
+
+### Send to a saved contact
+
+Open **Contacts**, tap **New contact** and save a unique name with a valid Stellar account or contract address. Use the pencil icon to edit or remove an entry. You can also choose a contact while entering a payment.
+
+In **Axo AI**, enable **Wallet access** and enter a command such as “Send 5 XLM to Alex” or “Ayşe’ye 5 XLM gönder”. Supported commands are parsed locally, including without a connected subscription. The app checks for an exact saved name, then displays the full destination and amount for approval. It never signs a payment automatically. The address book stays in app storage and is lost if the app is uninstalled. Other prompts go to the selected provider, so avoid including personal information.
+
+<p align="center">
+  <img src="brand/screens/contacts.png" width="24%" alt="Local contacts">
+  <img src="brand/screens/send.png" width="24%" alt="Payment draft to a saved recipient">
+  <img src="brand/screens/review.png" width="24%" alt="Review before signing">
+  <img src="brand/screens/settings.png" width="24%" alt="Wallet settings">
+</p>
 
 ### Connect an assistant
 
 Open Settings and choose ChatGPT via Codex or Claude Code. First use downloads Alpine Linux and the selected CLI. Sign in with an eligible subscription. The CLI runs on the phone and sends your conversation to the chosen provider.
 
-In **Ask Axo**, enable wallet access to share the address and balance and allow payment drafts. Try “Send 1 XLM to” followed by a full Stellar address. Changing permissions or switching providers clears the in-app conversation. Never paste a private key into chat.
+In **Axo AI**, enable wallet access to share the address and balance and allow payment drafts. Try “Send 1 XLM to” followed by a full Stellar address. Changing permissions or switching providers clears the in-app conversation. Never paste a private key into chat.
 
 ## How the vault works
 
@@ -59,6 +72,7 @@ Install JDK 17, Android SDK 35, Node 24 and npm. Configure ANDROID_HOME or local
 ```sh
 cd web
 npm ci
+npx vitest run src/contacts.test.ts
 npm test
 cd ..
 ./gradlew assembleRelease
