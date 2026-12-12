@@ -403,3 +403,12 @@ header small {
 body {
   overflow-x: hidden;
 }
+main:after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 104px;
+  background: linear-gradient(transparent, #07080a 25%);
+  pointer-events: none;
+}
+aside { z-index: 3 }

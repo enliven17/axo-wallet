@@ -81,7 +81,7 @@ class Main: Activity(){
         window.statusBarColor=0xff07080a.toInt()
         val loader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
         web=WebView(this)
-        val frame=android.widget.FrameLayout(this).apply{addView(web)}
+        val frame=android.widget.FrameLayout(this).apply{setBackgroundColor(0xff07080a.toInt()); addView(web)}
         setContentView(frame)
         frame.setOnApplyWindowInsetsListener { v,i ->
             v.setPadding(0,i.systemWindowInsetTop,0,i.systemWindowInsetBottom); i.consumeSystemWindowInsets()
@@ -95,3 +95,4 @@ class Main: Activity(){
         web.loadUrl("https://appassets.androidplatform.net/assets/web/index.html")
     }
 }
+
