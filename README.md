@@ -11,16 +11,16 @@ Axo is an Android wallet for people who want to ask an AI assistant to prepare a
 
 Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). This is a **Testnet preview**. Use test funds only.
 
-## Inside the app
+## Inside Axo Wallet v0.5.0
 
 <p align="center">
-  <img src="brand/screens/wallet.png" width="24%" alt="Wallet with 100 test XLM">
-  <img src="brand/screens/chat-v04.png" width="24%" alt="Ask Axo with wallet access off">
-  <img src="brand/screens/receive.png" width="24%" alt="Receive using a contract address and QR code">
-  <img src="brand/screens/activity.png" width="24%" alt="Searchable local activity">
+  <a href="brand/screens/v0.5.0/wallet.png"><img src="brand/screens/v0.5.0/wallet.png" width="24%" alt="Wallet with 99 test XLM and a passkey-protected vault"></a>
+  <a href="brand/screens/v0.5.0/chat.png"><img src="brand/screens/v0.5.0/chat.png" width="24%" alt="Axo AI with wallet access off"></a>
+  <a href="brand/screens/v0.5.0/receive.png"><img src="brand/screens/v0.5.0/receive.png" width="24%" alt="Receive test XLM using the vault QR code"></a>
+  <a href="brand/screens/v0.5.0/activity.png"><img src="brand/screens/v0.5.0/activity.png" width="24%" alt="Activity showing a 100 XLM deposit and a 1 XLM payment"></a>
 </p>
 
-The chat preview shows v0.4.0. The other Android captures show v0.3.1. The contact example below shows the v0.3.0 flow. The website also includes an illustrative payment walkthrough.
+These [v0.5.0 screenshots](brand/screens/v0.5.0/) use the WebView interface from the published APK, a Stellar Testnet vault and sample contacts and activity. Select an image to view it at full size.
 
 ## Try a transfer
 
@@ -36,10 +36,9 @@ Open **Contacts**, tap **New contact** and save a unique name with a valid Stell
 In **Axo AI**, enable **Wallet access** and enter a command such as “Send 5 XLM to Alex” or “Ayşe’ye 5 XLM gönder”. Supported commands are parsed locally, including without a connected subscription. The app checks for an exact saved name, then displays the full destination and amount for approval. It never signs a payment automatically. The address book stays in app storage and is lost if the app is uninstalled. Other prompts go to the selected provider, so avoid including personal information.
 
 <p align="center">
-  <img src="brand/screens/contacts.png" width="24%" alt="Local contacts">
-  <img src="brand/screens/send.png" width="24%" alt="Payment draft to a saved recipient">
-  <img src="brand/screens/review.png" width="24%" alt="Review before signing">
-  <img src="brand/screens/settings.png" width="24%" alt="Wallet settings">
+  <a href="brand/screens/v0.5.0/contacts.png"><img src="brand/screens/v0.5.0/contacts.png" width="32%" alt="Saved contacts and Stellar addresses"></a>
+  <a href="brand/screens/v0.5.0/send.png"><img src="brand/screens/v0.5.0/send.png" width="32%" alt="Draft payment of 5 XLM to Alex"></a>
+  <a href="brand/screens/v0.5.0/review.png"><img src="brand/screens/v0.5.0/review.png" width="32%" alt="Review the amount and full recipient address before signing"></a>
 </p>
 
 ### Connect an assistant
@@ -64,6 +63,12 @@ The signature covers the network ID, vault address, recipient, amount in stroops
 The [integration test](web/smoke.ts) created a vault, deposited 100 test XLM, checked rejection of a tampered signature in simulation and completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/f18a9f9b6a764cef5d4b88f80f7b42ea3e7755e00d80e83a01f14e67abb41c7f). The final balance was 99 XLM. Testnet resets can erase this record. On Android, the native signer completed a [1 XLM payment](https://stellar.expert/explorer/testnet/tx/3e6612a216f01fd1f352f2f5ecb4330ecf76a93a5a9dc778f7d9e36a37acfb41) from an imported public test vector. Re-deriving the vault found the same 99 XLM balance. Never use a public test phrase for personal funds. Live subscription login and chat still need end-to-end verification.
 
 ## Passkeys on Android
+
+<p align="center">
+  <a href="brand/screens/v0.5.0/create.png"><img src="brand/screens/v0.5.0/create.png" width="32%" alt="Require a payment passkey during vault creation"></a>
+  <a href="brand/screens/v0.5.0/settings.png"><img src="brand/screens/v0.5.0/settings.png" width="32%" alt="Security and recovery in Android wallet settings"></a>
+  <a href="brand/screens/v0.5.0/security.png"><img src="brand/screens/v0.5.0/security.png" width="32%" alt="Separate controls for device unlock and vault payment protection"></a>
+</p>
 
 **Settings > Security and recovery > Unlock Axo** enables a passkey for this installation. Choose the **Axo Unlock** credential. The Android screen lock remains available if the provider is unavailable. Disabling unlock leaves the provider's credential in place. Existing contracts keep their payment rules.
 
