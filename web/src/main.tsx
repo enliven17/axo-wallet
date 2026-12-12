@@ -76,7 +76,7 @@ function App() {
   const [accepted, accept] = useState(false);
   const [query, search] = useState("");
   const [id, setId] = useState<string>(demo ? "" : store.vault || "");
-  const [tab, go] = useState("Wallet"),
+  const [tab, setTab] = useState("Wallet"),
     [sheet, open] = useState(""),
     [hidden, hide] = useState(store.hide === "1");
   const [busy, work] = useState(""),
@@ -213,11 +213,34 @@ function App() {
       </>
     );
   }
+  const [direction, move] = useState(1);
+  const [transition, animate] = useState("");
+  function go(next: string) {
+    move(tabs.indexOf(next) > tabs.indexOf(tab) ? 1 : -1);
+    setTab(next);
+  }
   function modal(s: string) {
     warn("");
     notify("");
+    if (
+      !s &&
+      sheet &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      animate("closing");
+      return;
+    }
+    animate(sheet && s ? "changing" : "");
     open(s);
   }
+  useEffect(() => {
+    if (transition !== "closing") return;
+    const timer = setTimeout(() => {
+      open("");
+      animate("");
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [transition]);
   async function task(label: string, fn: () => Promise<void>) {
     if (busy) return;
     warn("");
@@ -716,7 +739,10 @@ function App() {
           <strong>{face}Axo Wallet</strong>
           {network}
         </header>
-        <section key={tab}>
+        <section
+          key={tab}
+          style={{ "--travel": direction * 18 + "px" } as React.CSSProperties}
+        >
           {tab === "Wallet" ? (
             <>
               {id || demo ? (
@@ -958,7 +984,7 @@ function App() {
             </>
           )}
         </section>
-        <nav>
+        <nav style={{ "--tab": tabs.indexOf(tab) } as React.CSSProperties}>
           {[Wallet, History, MessageSquare, Users, Settings2].map((Icon, i) => (
             <button
               key={i}
@@ -977,6 +1003,7 @@ function App() {
       {!sheet && feedback}
       {sheet && (
         <aside
+          className={transition}
           onClick={() => {
             if (!sending) modal("");
           }}
@@ -1425,7 +1452,7 @@ function App() {
                   <div className="summary">
                     <Flow />
                     {face}
-                    <h3>Axo Wallet</h3>Version 0.3.0
+                    <h3>Axo Wallet</h3>Version 0.3.1
                   </div>
                   <p>
                     Android preview for Stellar Testnet. This software uses a

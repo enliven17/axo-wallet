@@ -86,7 +86,7 @@ class Main: Activity(){
         super.onCreate(state)
         window.statusBarColor=0xff07080a.toInt()
         val loader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
-        web=WebView(this)
+        web=WebView(this).apply { isVerticalScrollBarEnabled=false; isHorizontalScrollBarEnabled=false }
         val frame=android.widget.FrameLayout(this).apply{setBackgroundColor(0xff07080a.toInt()); addView(web)}
         setContentView(frame)
         frame.setOnApplyWindowInsetsListener { v,i ->

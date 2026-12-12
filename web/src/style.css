@@ -798,3 +798,159 @@ nav button {
     min-height: 55px;
   }
 }
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+body {
+  overflow-x: clip;
+}
+main {
+  padding-bottom: 126px;
+}
+article,
+.welcome,
+.summary {
+  background: linear-gradient(111deg, #0d192e 0%, #081a3d 56%, #010719);
+}
+canvas {
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(103deg, transparent 8%, #0004 43%, #000 78%);
+}
+.welcome canvas {
+  opacity: 0.7;
+}
+.welcome p,
+.onboard p {
+  color: #e0edff;
+  text-shadow: 0 1px 8px #031026;
+}
+footer button:first-child {
+  padding-inline: 9px;
+  border-radius: 9px;
+  background: #04132a88;
+}
+nav {
+  --pad: 5px;
+  width: min(calc(100% - 28px), 514px);
+  bottom: calc(13px + env(safe-area-inset-bottom));
+  padding: var(--pad);
+  border: 1px solid #ffffff20;
+  background: #12171ef2;
+  backdrop-filter: blur(22px) saturate(130%);
+  border-radius: 15px;
+  gap: 0;
+  box-shadow:
+    0 12px 34px #000b,
+    0 2px 8px #0007,
+    inset 0 1px #ffffff08;
+  isolation: isolate;
+}
+nav:before {
+  content: "";
+  position: absolute;
+  left: var(--pad);
+  top: var(--pad);
+  bottom: var(--pad);
+  width: calc((100% - 2 * var(--pad)) / 5);
+  transform: translateX(calc(var(--tab) * 100%));
+  z-index: -1;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #1d3a4b, #172a37);
+  transition: transform 0.32s cubic-bezier(0.2, 0.83, 0.23, 1);
+}
+nav button {
+  min-width: 0;
+  min-height: 54px;
+  border-radius: 10px;
+  font-size: clamp(10px, 2.75vw, 12px);
+  transition:
+    color 0.16s,
+    transform 0.16s;
+}
+nav button[aria-current] {
+  background: transparent;
+  color: #88e5ff;
+}
+nav svg {
+  transition: transform 0.26s cubic-bezier(0.18, 0.85, 0.3, 1);
+}
+nav [aria-current] svg {
+  transform: translateY(-1px);
+}
+.compose {
+  bottom: 92px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  section {
+    animation: pageIn 0.29s cubic-bezier(0.18, 0.8, 0.25, 1);
+  }
+  aside {
+    animation: fade 0.22s ease-out;
+  }
+  .sheet {
+    animation: drawerIn 0.36s cubic-bezier(0.17, 0.84, 0.25, 1);
+  }
+  aside.changing .sheet {
+    animation: nextStep 0.24s cubic-bezier(0.17, 0.84, 0.25, 1);
+  }
+  aside.closing {
+    animation: leave 0.19s ease-in forwards;
+  }
+  aside.closing .sheet {
+    animation: drawerOut 0.2s cubic-bezier(0.42, 0, 0.83, 0.35) forwards;
+    pointer-events: none;
+  }
+  .bubble,
+  .toast,
+  .error {
+    animation: messageIn 0.21s ease-out;
+  }
+  .switch {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+}
+@keyframes pageIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--travel));
+  }
+}
+@keyframes drawerIn {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes drawerOut {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes nextStep {
+  from {
+    opacity: 0.25;
+    transform: translateY(18px);
+  }
+}
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *::before {
+    transition: none !important;
+  }
+}
