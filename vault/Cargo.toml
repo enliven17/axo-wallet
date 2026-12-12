@@ -9,6 +9,13 @@ crate-type = ["cdylib"]
 [dependencies]
 soroban-sdk = "30.0.0"
 
+serde = { version = "1", default-features = false, features = ["derive"], optional = true }
+serde-json-core = { version = "0.6", default-features = false, optional = true }
+base64ct = { version = "1.8", default-features = false, optional = true }
+
+[features]
+hybrid = ["dep:serde", "dep:serde-json-core", "dep:base64ct"]
+
 [profile.release]
 opt-level = "z"
 overflow-checks = true

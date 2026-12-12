@@ -50,7 +50,7 @@ class Signer(seed:ByteArray) {
         require(a[5].u64.uint64.number.longValueExact() in now..now+180)
         return "Send "+a[3].amount()+" test XLM to\n"+a[2].address.id()
     }
-    fun reviewFee(raw:ByteArray,vault:String,wasm:ByteArray):String {
+    fun reviewFee(raw:ByteArray,vault:String,wasm:ByteArray,passkey:ByteArray?=null):String {
         val payload=TransactionSignaturePayload.fromXdrByteArray(raw)
         require(payload.toXdrByteArray().contentEquals(raw) && payload.networkId.hash.contentEquals(network))
         val tx=payload.taggedTransaction.tx
@@ -69,8 +69,11 @@ class Signer(seed:ByteArray) {
                 require(vault.isEmpty() && from.address.id()==payer && from.salt.uint256.contentEquals(ByteArray(32)))
                 require(create.executable.wasm_hash.hash.contentEquals(sha(wasm)))
                 val args=create.constructorArgs
-                require(args.size==2 && args[0].bytes.scBytes.contentEquals(pq) && args[1].address.id()==XLM)
-                "Create your Axo vault"
+                require(args.size==(if(passkey==null)2 else 3) && args[0].bytes.scBytes.contentEquals(pq) && args[1].address.id()==XLM)
+                if(passkey!=null) {
+                    require(args[2].bytes.scBytes.contentEquals(passkey))
+                    "Create a vault requiring both your passkey and ML-DSA-44"
+                } else "Create your Axo vault"
             }
             else -> {
                 val call=host.invokeContract
@@ -82,7 +85,7 @@ class Signer(seed:ByteArray) {
                         a[1].address.id()==vault && a[2].amount()=="100")
                     "Deposit 100 test XLM into your vault"
                 } else {
-                    require(name=="send" && call.contractAddress.id()==vault && a.size==4)
+                    require(name=="send" && call.contractAddress.id()==vault && a.size in listOf(4,7))
                     "Submit "+a[1].amount()+" test XLM to\n"+a[0].address.id()
                 }
             }

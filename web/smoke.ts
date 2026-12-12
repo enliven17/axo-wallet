@@ -7,6 +7,7 @@ const pq = ml_dsa44.keygen();
 const a = account({
   payer: fee.publicKey(),
   pq: pq.publicKey,
+  loadCode: async () => readFileSync("public/axo.wasm"),
   sign: async (kind, raw) =>
     kind === "fee" ? fee.sign(hash(raw)) : ml_dsa44.sign(raw, pq.secretKey),
 });

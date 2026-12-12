@@ -32,15 +32,16 @@ export function account(keys: {
   payer: string;
   pq: Uint8Array;
   expected?: string;
+  prove?: (publicKey: Uint8Array, msg: Uint8Array) => Promise<Uint8Array[]>;
+  loadCode?: (hybrid: boolean) => Promise<Uint8Array>;
   sign: (kind: "fee" | "payment", raw: Uint8Array) => Promise<Uint8Array>;
 }) {
   const { payer, pq, expected } = keys;
-  async function discover() {
-    if (!expected) return "";
+  async function inspect(id: string) {
     const { entries } = await server.getLedgerEntries(
-      new Contract(expected).getFootprint(),
+      new Contract(id).getFootprint(),
     );
-    if (!entries.length) return "";
+    if (!entries.length) return null;
     const data = entries[0].val;
     if (
       data.type !== "contractData" ||
@@ -52,9 +53,19 @@ export function account(keys: {
       (entry) => scValToNative(entry.key) === "key",
     )?.val;
     const key = value?.type === "scvBytes" && value.bytes.value;
-    const wasm = new Uint8Array(
-      await (await fetch("./axo.wasm")).arrayBuffer(),
-    );
+    const pk = instance.storage?.find(
+      (entry) => scValToNative(entry.key) === "passkey",
+    )?.val;
+    const point = pk?.type === "scvBytes" ? pk.bytes.value : undefined;
+    if (pk && (!point || point.length !== 65 || point[0] !== 4))
+      throw Error("Invalid passkey.");
+    const wasm = keys.loadCode
+      ? await keys.loadCode(!!point)
+      : new Uint8Array(
+          await (
+            await fetch(point ? "./hybrid.wasm" : "./axo.wasm")
+          ).arrayBuffer(),
+        );
     const code =
       instance.executable.type === "contractExecutableWasm" &&
       instance.executable.wasmHash.value;
@@ -66,7 +77,10 @@ export function account(keys: {
       !hash(wasm).every((v, i) => v === code[i])
     )
       throw Error("Vault verification failed.");
-    return expected;
+    return { point };
+  }
+  async function discover() {
+    return expected && (await inspect(expected)) ? expected : "";
   }
   async function run(op: xdr.Operation, read = false) {
     const tx = new TransactionBuilder(await server.getAccount(payer), {
@@ -100,9 +114,15 @@ export function account(keys: {
   return {
     payer,
     discover,
-    async deploy(wasm: Uint8Array) {
+    async protection(id: string) {
+      const state = await inspect(id);
+      if (!state) throw Error("Vault unavailable.");
+      return state.point;
+    },
+    async deploy(wasm: Uint8Array, point?: Uint8Array) {
       const existing = await discover();
-      if (existing) return existing;
+      if (existing)
+        throw Error("Vault already exists. Reopen Axo to recover it.");
       try {
         await server.getAccount(payer);
       } catch {
@@ -114,7 +134,11 @@ export function account(keys: {
           address: new Address(payer),
           salt: new Uint8Array(32),
           wasmHash: hash(wasm),
-          constructorArgs: [bytes(pq), addr(asset)],
+          constructorArgs: [
+            bytes(pq),
+            addr(asset),
+            ...(point ? [bytes(point)] : []),
+          ],
         }),
       );
       return String(r.value);
@@ -136,6 +160,8 @@ export function account(keys: {
       );
     },
     async send(id: string, to: string, s: string, tamper = false) {
+      const state = await inspect(id);
+      if (!state) throw Error("Vault unavailable.");
       const c = new Contract(id);
       const amount = integer(units(s));
       const nonce = integer(await run(c.call("nonce"), true), "u64");
@@ -153,7 +179,19 @@ export function account(keys: {
       ]).toXDR();
       const sig = await keys.sign("payment", msg);
       if (tamper) sig[0] ^= 1;
-      return run(c.call("send", addr(to), amount, expiry, bytes(sig)));
+      const proof = state.point ? await keys.prove?.(state.point, msg) : [];
+      if (!proof || (state.point && proof.length !== 3))
+        throw Error("Passkey verification required.");
+      return run(
+        c.call(
+          "send",
+          addr(to),
+          amount,
+          expiry,
+          bytes(sig),
+          ...proof.map(bytes),
+        ),
+      );
     },
   };
 }

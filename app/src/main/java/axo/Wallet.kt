@@ -16,6 +16,8 @@ import java.security.KeyStore
 import javax.crypto.*
 import javax.crypto.spec.GCMParameterSpec
 import kotlin.concurrent.thread
+import kotlinx.coroutines.*
+import org.json.JSONArray
 import org.json.JSONObject
 
 private fun ByteArray.b64()=Base64.encodeToString(this,Base64.NO_WRAP)
@@ -23,6 +25,78 @@ private fun String.decode()=Base64.decode(this,Base64.NO_WRAP)
 
 class Wallet(private val app:Main) {
     private val prefs=app.prefs
+    private val scope=MainScope()
+    private val passkeys=Passkeys(app)
+    private var challenge:ByteArray?=null
+    private var enrollment:ByteArray?=null
+    fun close() { scope.cancel() }
+
+    private val unlockPoint get()=prefs.getString("unlockPoint",null)
+    fun hasPasskey()=unlockPoint!=null
+
+    private fun configureUnlock(enable:Boolean,done:(Boolean)->Unit) {
+        auth("Confirm wallet settings",{done(false)}) {
+            if(!active || !secure) { toast("Set up an Android screen lock first.");done(false);return@auth }
+            if(!enable) {
+                done(prefs.edit().remove("unlockPoint").commit())
+                return@auth
+            }
+            pending=true
+            scope.launch {
+                try {
+                    val material=read()
+                    val payer=try { signer(material).payer } finally {material.fill(0)}
+                    val point=passkeys.create(payer,"Unlock")
+                    done(prefs.edit().putString("unlockPoint",point.b64()).commit())
+                } catch(_:Exception){ done(false) }
+                finally { endCredential() }
+            }
+        }
+    }
+
+    private fun endCredential(){
+        pending=false
+        if(background){active=false;app.web.visibility=android.view.View.INVISIBLE}
+    }
+
+    fun passkey(action:String,key:String) {
+        fun finish(values:List<ByteArray> = emptyList()) {
+            if(!app.isDestroyed)app.web.evaluateJavascript(
+                "window.axoCredential?.("+JSONArray(values.map{it.b64()})+")",null)
+        }
+        if(!active || pending || background || dialog?.isShowing==true)return finish()
+        if(action=="enable" || action=="disable") {
+            configureUnlock(action=="enable"){ok->if(ok)finish(listOf(byteArrayOf(1))) else finish()}
+            return
+        }
+        val digest=challenge
+        challenge=null
+        val create=action=="create"
+        if(create && vault.isNotEmpty())return finish()
+        if(!create && (action!="prove" || digest==null))return finish()
+        fun request() {
+            pending=true
+            scope.launch {
+                try {
+                    if(create) {
+                        val data=read()
+                        val payer=try {signer(data).payer} finally {data.fill(0)}
+                        val point=passkeys.create(payer)
+                        enrollment=point
+                        finish(listOf(point))
+                    } else finish(passkeys.assertKey(key.decode(),requireNotNull(digest)))
+                } catch(_:Exception) {
+                    finish()
+                } finally {
+                    endCredential()
+                }
+            }
+        }
+        if(create) panel("Create a passkey",
+            "Choose a credential provider and verify your new passkey. This vault will require that passkey for every payment, even after a recovery. Losing it can permanently lock your test funds.",
+            "Continue",cancel={finish()}) {request()}
+        else request()
+    }
     private val recovery by lazy { Recovery(app.assets.open("english.txt").bufferedReader().use{it.readLines()}) }
     private val secure get()=app.getSystemService(KeyguardManager::class.java).isDeviceSecure
     private val exists get()=prefs.contains("seed")
@@ -152,8 +226,23 @@ class Wallet(private val app:Main) {
             override fun onAuthenticationError(code:Int,msg:CharSequence) {pending=false;fail()}
         })
     }
-    fun start() { if(exists) unlock() else welcome() }
-    private fun unlock()=auth("Unlock Axo Wallet",{locked("Verify your identity to continue.")}){open()}
+    fun start() { if(background){retryUnlock=true;return};if(exists) unlock() else welcome() }
+    private fun deviceUnlock()=auth("Unlock Axo Wallet",{locked("Verify your identity to continue.")}){open()}
+    private fun unlock(){
+        val point=unlockPoint ?: return deviceUnlock()
+        if(pending || background)return
+        pending=true
+        scope.launch {
+            val ok=runCatching { passkeys.assertKey(point.decode(),randomBytes(32)) }.isSuccess
+            pending=false
+            if(app.isDestroyed)return@launch
+            if(background){retryUnlock=true;return@launch}
+            if(ok)open() else panel("Unlock Axo Wallet",
+                "Select the Axo Unlock passkey or use your Android screen lock.",
+                "Retry","Screen lock",cancel={deviceUnlock()}){unlock()}
+        }
+    }
+    private var retryUnlock=false
     private fun locked(message:String) {
         panel("Axo Wallet",message,"Unlock","Close",cancel={app.finish()}){start()}
     }
@@ -170,7 +259,7 @@ class Wallet(private val app:Main) {
     }
     fun resume(){
         background=false
-        if(loaded && !active && !pending) unlock()
+        if((loaded || retryUnlock) && !active && !pending && dialog?.isShowing!=true) {retryUnlock=false;start()}
     }
     private fun welcome(){
         panel("Axo Wallet","Stellar Testnet\n\nCreate a wallet with 24 recovery words or restore an Axo wallet on this device. Never share your words, even with Axo AI.","Create wallet","Import wallet",cancel={imports()}){
@@ -284,11 +373,18 @@ class Wallet(private val app:Main) {
             val raw=encoded.decode()
             val material=read()
             val keys=try{signer(material)}finally{material.fill(0)}
+            challenge=null
+            val enrolled=enrollment
+            val wasmPath=if(enrolled==null)"web/axo.wasm" else "web/hybrid.wasm"
             val review=if(payment)keys.reviewPayment(raw,vault) else
-                keys.reviewFee(raw,vault,app.assets.open("web/axo.wasm").use{it.readBytes()})
+                keys.reviewFee(raw,vault,app.assets.open(wasmPath).use{it.readBytes()},enrolled)
             panel(if(payment)"Authorize payment" else "Sign transaction",review,"Approve",cancel={finish()}){
                 auth("Confirm on Stellar Testnet",{finish()}){
-                    if(active) finish(runCatching{keys.sign(payment,raw).b64()}.getOrDefault("")) else finish()
+                    if(active) {
+                        val sig=runCatching{keys.sign(payment,raw).b64()}.getOrDefault("")
+                        if(payment && sig.isNotEmpty())challenge=sha(raw)
+                        finish(sig)
+                    } else finish()
                 }
             }
         } catch(_:Exception){toast("Transaction validation failed.");finish()}

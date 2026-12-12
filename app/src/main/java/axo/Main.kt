@@ -17,6 +17,7 @@ class Main: Activity(){
         web.evaluateJavascript("window.eventAxo?.("+data.toString()+")",null)
     }
     val wallet by lazy { Wallet(this) }
+    override fun onDestroy(){ wallet.close();super.onDestroy() }
     override fun onStop(){ wallet.stop();super.onStop() }
     override fun onResume(){ super.onResume();wallet.resume() }
     override fun onActivityResult(request:Int,result:Int,data:Intent?){
@@ -34,6 +35,8 @@ class Main: Activity(){
             return false
         }
         @JavascriptInterface fun identity()=wallet.identity
+        @JavascriptInterface fun hasPasskey()=wallet.hasPasskey()
+        @JavascriptInterface fun passkey(action:String,key:String)=runOnUiThread{wallet.passkey(action,key)}
         @JavascriptInterface fun register(id:String)=wallet.register(id)
         @JavascriptInterface fun manage(op:String)=runOnUiThread{wallet.manage(op)}
         @JavascriptInterface fun sign(kind:String,raw:String)=runOnUiThread{wallet.sign(kind,raw)}
@@ -85,17 +88,23 @@ class Main: Activity(){
         val loader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
         web=WebView(this).apply { isVerticalScrollBarEnabled=false; isHorizontalScrollBarEnabled=false }
         val frame=android.widget.FrameLayout(this).apply{setBackgroundColor(0xff07080a.toInt()); addView(web)}
+        val launch=LaunchView(this)
+        frame.addView(launch)
         setContentView(frame)
         frame.setOnApplyWindowInsetsListener { v,i ->
             v.setPadding(0,i.systemWindowInsetTop,0,i.systemWindowInsetBottom); i.consumeSystemWindowInsets()
         }
         web.settings.apply{javaScriptEnabled=true;domStorageEnabled=true;allowFileAccess=false;allowContentAccess=false}
         web.webViewClient=object:WebViewClient(){
+            override fun onPageFinished(v:WebView,url:String){launch.dismiss()}
             override fun shouldOverrideUrlLoading(v:WebView,r:WebResourceRequest)=true
             override fun shouldInterceptRequest(v:WebView,r:WebResourceRequest)=loader.shouldInterceptRequest(r.url)
         }
         web.addJavascriptInterface(Bridge(),"Axo")
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-        wallet.start()
+        val duration=if(android.animation.ValueAnimator.areAnimatorsEnabled()) 850L else 0L
+        launch.postDelayed({
+            if(!isDestroyed && !isFinishing) wallet.start()
+        },duration)
     }
 }

@@ -49,7 +49,30 @@ const demo = !bridge;
 const identity = bridge && JSON.parse(bridge.identity());
 const decode = (value: string) =>
   Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+function credential(
+  action: "create" | "prove" | "enable" | "disable",
+  key?: Uint8Array,
+): Promise<Uint8Array[]> {
+  return new Promise((resolve, reject) => {
+    const w = window as any;
+    if (!bridge || w.axoCredential)
+      return reject(Error("Passkey provider unavailable."));
+    w.axoCredential = (parts: string[]) => {
+      delete w.axoCredential;
+      if (parts.length === (action === "prove" ? 3 : 1))
+        resolve(parts.map(decode));
+      else
+        reject(
+          Error(
+            "Passkey cancelled or unavailable. Check your provider, screen lock and selected Axo passkey.",
+          ),
+        );
+    };
+    bridge.passkey(action, key ? btoa(String.fromCharCode(...key)) : "");
+  });
+}
 const axo = account({
+  prove: (key) => credential("prove", key),
   payer: demo ? "" : StrKey.encodeEd25519PublicKey(decode(identity.fee)),
   pq: demo ? new Uint8Array() : decode(identity.pq),
   expected: identity?.expected,
@@ -93,6 +116,12 @@ const logo = (
   </span>
 );
 function App() {
+  const [unlock, setUnlock] = useState(Boolean(bridge?.hasPasskey?.()));
+  const [hybrid, setHybrid] = useState(false);
+  const [point, setPoint] = useState<Uint8Array>();
+  const [protection, protect] = useState<
+    "checking" | "hybrid" | "standard" | "unknown"
+  >("checking");
   const [filter, selectFilter] = useState("All");
   const [receipt, select] = useState<string[]>([]);
 
@@ -137,6 +166,13 @@ function App() {
         })
         .catch(() => offline(true));
   }, []);
+  useEffect(() => {
+    if (id)
+      axo
+        .protection(id)
+        .then((key) => protect(key ? "hybrid" : "standard"))
+        .catch(() => protect("unknown"));
+  }, [id]);
   const connected = bridge?.connected(provider);
   const [contacts, setContacts] = useState<Contact[]>(() =>
     JSON.parse(store.contacts || "[]"),
@@ -325,8 +361,29 @@ function App() {
       if (demo) throw Error("Install the Android app to use Testnet.");
       let v = id;
       if (!v) {
+        let enrolled = point;
+        const restored = await axo.discover();
+        if (restored) {
+          if (!bridge.register(restored))
+            throw Error("Cannot save vault address.");
+          setId(restored);
+          await refresh(restored);
+          modal("Vault security");
+          return;
+        }
+        if (hybrid && !enrolled) {
+          work("Create and verify your passkey");
+          [enrolled] = await credential("create");
+          setPoint(enrolled);
+        }
+        work("Creating your vault...");
         v = await axo.deploy(
-          new Uint8Array(await (await fetch("./axo.wasm")).arrayBuffer()),
+          new Uint8Array(
+            await (
+              await fetch(enrolled ? "./hybrid.wasm" : "./axo.wasm")
+            ).arrayBuffer(),
+          ),
+          enrolled,
         );
         if (!StrKey.isValidContract(v)) throw Error("Invalid vault");
         if (!bridge.register(v)) throw Error("Cannot save vault address.");
@@ -838,7 +895,9 @@ function App() {
                 onClick={() => modal("Vault security")}
               >
                 <ShieldCheck />
-                ML-DSA-44 vault security
+                {protection === "hybrid"
+                  ? "Passkey and ML-DSA-44"
+                  : "ML-DSA-44 vault security"}
                 <ChevronRight />
               </button>
             </>
@@ -938,7 +997,7 @@ function App() {
                 <button className="row" onClick={() => modal("About Axo")}>
                   <Info />
                   <span>About Axo</span>
-                  <small>v0.4.0</small>
+                  <small>v0.5.0</small>
                   <ChevronRight />
                 </button>
               </div>
@@ -1186,15 +1245,48 @@ function App() {
                       : "Axo creates a vault and requests test funds. Setup can take a minute. Test XLM has no monetary value."}
                   </p>
                   {!id && (
-                    <label className="agree">
-                      <input
-                        type="checkbox"
-                        checked={accepted}
-                        onChange={(e) => accept(e.target.checked)}
-                      />
-                      I have saved my Axo recovery words or will export an
-                      encrypted backup after setup.
-                    </label>
+                    <>
+                      <div className="group">
+                        <button
+                          className="row"
+                          role="switch"
+                          aria-checked={hybrid}
+                          disabled={!!point}
+                          onClick={() => {
+                            setHybrid(!hybrid);
+                            accept(false);
+                          }}
+                        >
+                          <Fingerprint />
+                          <span>
+                            Require a passkey
+                            <small>
+                              {point
+                                ? "Verified for deployment"
+                                : "Optional at creation"}
+                            </small>
+                          </span>
+                          <b className="switch">{hybrid ? "On" : "Off"}</b>
+                        </button>
+                      </div>
+                      {hybrid && (
+                        <p>
+                          Choose a provider such as Google Password Manager.
+                          Both the passkey and your wallet keys are required for
+                          every payment. This cannot be disabled later.
+                        </p>
+                      )}
+                      <label className="agree">
+                        <input
+                          type="checkbox"
+                          checked={accepted}
+                          onChange={(e) => accept(e.target.checked)}
+                        />
+                        {hybrid
+                          ? "I understand my backup cannot replace a lost passkey. I will keep both."
+                          : "I have saved my Axo recovery words or will export an encrypted backup after setup."}
+                      </label>
+                    </>
                   )}
                   <button
                     className="primary"
@@ -1306,6 +1398,44 @@ function App() {
                     <Fingerprint />
                     <h3>ML-DSA-44</h3>Post-quantum signatures
                   </div>
+                  <h3>Passkey unlock</h3>
+                  <div className="group">
+                    <button
+                      className="row"
+                      role="switch"
+                      aria-checked={unlock}
+                      disabled={demo}
+                      onClick={() =>
+                        task("Confirm passkey settings", async () => {
+                          await credential(unlock ? "disable" : "enable");
+                          setUnlock(bridge.hasPasskey());
+                        })
+                      }
+                    >
+                      <Fingerprint />
+                      <span>
+                        Unlock Axo<small>On this installation</small>
+                      </span>
+                      <b className="switch">{unlock ? "On" : "Off"}</b>
+                    </button>
+                  </div>
+                  <p>
+                    Sign in with an Axo Unlock passkey or your Android screen
+                    lock. This setting does not change your vault or delete
+                    credentials from your provider.
+                  </p>
+                  <h3>Payment passkey</h3>
+                  <p>
+                    {!id
+                      ? "Choose Require a passkey when creating a new vault."
+                      : protection === "hybrid"
+                        ? "Select the Axo Vault passkey for every payment. Wallet backups do not include it. Losing this passkey can permanently lock your funds."
+                        : protection === "standard"
+                          ? "This vault uses ML-DSA-44. A payment passkey can only be added when creating a vault."
+                          : protection === "checking"
+                            ? "Checking your vault..."
+                            : "Unable to verify protection. Check your connection."}
+                  </p>
                   <h3>Signing</h3>
                   <p>
                     The vault checks your signature before releasing funds. The
@@ -1680,7 +1810,7 @@ function App() {
                   <div className="summary">
                     <Flow />
                     {face}
-                    <h3>Axo Wallet</h3>Version 0.4.0
+                    <h3>Axo Wallet</h3>Version 0.5.0
                   </div>
                   <p>
                     Android preview for Stellar Testnet. This software uses a

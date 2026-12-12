@@ -1,9 +1,15 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, symbol_short, token, xdr::ToXdr, Address, Bytes, BytesN, Env};
+
+#[cfg(feature = "hybrid")]
+mod passkey;
+use soroban_sdk::contract;
+#[cfg(not(feature = "hybrid"))]
+use soroban_sdk::{contractimpl, symbol_short, token, xdr::ToXdr, Address, Bytes, BytesN, Env};
 
 #[contract]
 pub struct Vault;
 
+#[cfg(not(feature = "hybrid"))]
 #[contractimpl]
 impl Vault {
     pub fn __constructor(env: Env, key: BytesN<1312>, asset: Address) {

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.axo.wallet",
+      "sha256_cert_fingerprints": [
+        "A7:65:26:FC:19:ED:4B:01:EF:95:ED:34:CC:B1:4C:D7:18:AD:EA:0D:EE:79:02:99:5B:E2:57:3E:08:B0:EE:4F"
+      ]
+    }
+  }
+]

@@ -11,8 +11,8 @@ android {
         applicationId = "app.axo.wallet"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4.0"
+        versionCode = 7
+        versionName = "0.5.0"
     }
 
     // One APK per ABI (phones get arm64, the emulator x86_64) plus a universal one with both
@@ -51,6 +51,9 @@ android {
 }
 
 dependencies {
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.upokecenter:cbor:4.5.6")
     implementation("com.google.code.gson:gson:2.13.2")
     implementation("org.bouncycastle:bcprov-jdk18on:1.84")
     implementation("network.lightsail:stellar-sdk:3.1.0") { isTransitive = false }
@@ -63,7 +66,7 @@ val buildWeb by tasks.registering(Exec::class) {
     val npm = if (System.getProperty("os.name").startsWith("Windows")) listOf("cmd", "/c", "npm") else listOf("npm")
     commandLine(npm + listOf("run", "build"))
     inputs.dir(rootProject.file("web/src"))
-    inputs.files(rootProject.file("web/index.html"), rootProject.file("web/package.json"), rootProject.file("web/public/axo.wasm"))
+    inputs.files(rootProject.file("web/index.html"), rootProject.file("web/package.json"), rootProject.file("web/public/axo.wasm"), rootProject.file("web/public/hybrid.wasm"))
     outputs.dir(file("src/main/assets/web"))
 }
 tasks.named("preBuild") { dependsOn(buildWeb) }
