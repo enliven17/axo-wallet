@@ -11,16 +11,16 @@ Axo is an Android wallet for people who want to ask an AI assistant to prepare a
 
 Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). This is a **Testnet preview**. Use test funds only.
 
-## Inside Axo Wallet v0.5.0
+## Inside Axo Wallet v0.5.1
 
 <p align="center">
   <a href="brand/screens/v0.5.0/wallet.png"><img src="brand/screens/v0.5.0/wallet.png" width="24%" alt="Wallet with 99 test XLM and a passkey-protected vault"></a>
-  <a href="brand/screens/v0.5.1/chat-draft.png"><img src="brand/screens/v0.5.1/chat-draft.png" width="24%" alt="Axo AI drafts a 10 XLM payment to Alex inside the conversation"></a>
+  <a href="brand/screens/v0.5.1/chat.png"><img src="brand/screens/v0.5.1/chat.png" width="24%" alt="Ask Axo with the assistant selector, wallet access switch and suggested questions"></a>
   <a href="brand/screens/v0.5.0/receive.png"><img src="brand/screens/v0.5.0/receive.png" width="24%" alt="Receive test XLM using the vault QR code"></a>
   <a href="brand/screens/v0.5.0/activity.png"><img src="brand/screens/v0.5.0/activity.png" width="24%" alt="Activity showing a 100 XLM deposit and a 1 XLM payment"></a>
 </p>
 
-The chat capture shows v0.5.1, where payment drafts arrive as cards in the conversation. [v0.5.1 captures](brand/screens/v0.5.1/) also show the new welcome and recovery phrase sheets. The other [v0.5.0 screenshots](brand/screens/v0.5.0/) use the WebView interface from the published APK, a Stellar Testnet vault and sample contacts and activity. Select an image to view it at full size.
+The [v0.5.1 chat screens](brand/screens/v0.5.1/) show the assistant and wallet permissions together, followed by an example payment in the conversation. The [other screenshots](brand/screens/v0.5.0/) show v0.5.0. These examples use Stellar Testnet and sample contacts. Select any image to view it at full size.
 
 ## Try a transfer
 
@@ -41,9 +41,18 @@ In **Axo AI**, enable **Wallet access** and enter a command such as “Send 5 XL
   <a href="brand/screens/v0.5.0/review.png"><img src="brand/screens/v0.5.0/review.png" width="32%" alt="Review the amount and full recipient address before signing"></a>
 </p>
 
+### Payments in Axo AI
+
+Review the amount and recipient in the chat before signing. Once Stellar confirms the payment, you can copy the transaction hash from the card.
+
+<p align="center">
+  <a href="brand/screens/v0.5.1/chat-draft.png"><img src="brand/screens/v0.5.1/chat-draft.png" width="32%" alt="Axo AI drafts a 10 XLM payment to Alex inside the conversation"></a>
+  <a href="brand/screens/v0.5.1/chat-sent.png"><img src="brand/screens/v0.5.1/chat-sent.png" width="32%" alt="Confirmed Testnet payment in Axo AI with a button to copy the transaction hash"></a>
+</p>
+
 ### Connect an assistant
 
-Open Settings and choose ChatGPT via Codex or Claude Code. First use downloads Alpine Linux and the selected CLI. Sign in with an eligible subscription. The CLI runs on the phone and sends your conversation to the chosen provider.
+In **Axo AI**, tap **Assistant** to choose ChatGPT via Codex or Claude Code. First use downloads Alpine Linux and the selected CLI. Sign in with an eligible subscription. The CLI runs on the phone and sends your conversation to the chosen provider.
 
 In **Axo AI**, enable wallet access to share the address and balance and allow payment drafts. Try “Send 1 XLM to” followed by a full Stellar address. Changing permissions or switching providers clears the in-app conversation. Never paste a private key into chat.
 
