@@ -82,13 +82,14 @@ class Main: Activity(){
             if(handled!="true") moveTaskToBack(true)
         }
     }
+    lateinit var launch:LaunchView
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         window.statusBarColor=0xff07080a.toInt()
         val loader=WebViewAssetLoader.Builder().addPathHandler("/assets/",WebViewAssetLoader.AssetsPathHandler(this)).build()
         web=WebView(this).apply { isVerticalScrollBarEnabled=false; isHorizontalScrollBarEnabled=false }
         val frame=android.widget.FrameLayout(this).apply{setBackgroundColor(0xff07080a.toInt()); addView(web)}
-        val launch=LaunchView(this)
+        launch=LaunchView(this)
         frame.addView(launch)
         setContentView(frame)
         frame.setOnApplyWindowInsetsListener { v,i ->

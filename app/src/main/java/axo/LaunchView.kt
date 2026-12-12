@@ -24,6 +24,8 @@ class LaunchView(context: Context) : View(context) {
     private val ink = intArrayOf(0xff1063ff.toInt(),0xff00baff.toInt(),0xff82f5ff.toInt())
     private val font = Typeface.create(Typeface.DEFAULT, 700, false)
     private var glow:Shader? = null
+    // 0 centred, 1 raised above a sheet that covers the lower half
+    private var lift = 0f
 
     init {
         setBackgroundColor(0xff07080a.toInt())
@@ -53,7 +55,7 @@ class LaunchView(context: Context) : View(context) {
             canvas.drawCircle(w*x,h*y,density*(.26f+.69f*g[3]),paint)
         }
         canvas.save()
-        canvas.translate(w/2,h*.45f+20*density*(1-progress))
+        canvas.translate(w/2,h*(.45f-.17f*lift)+20*density*(1-progress))
         val r=(density*(36+8*progress)).roundToInt()
         mark.setBounds(-r,-r,r,r)
         mark.alpha=(255*progress).toInt()
@@ -67,6 +69,15 @@ class LaunchView(context: Context) : View(context) {
         canvas.drawText("Axo Wallet",0f,79*density,paint)
         canvas.restore()
         if(animated && t<2.2f)postInvalidateOnAnimation()
+    }
+
+    fun raise() {
+        if(lift>0f)return
+        ValueAnimator.ofFloat(0f,1f).apply {
+            duration=if(animated)420 else 0
+            interpolator=android.view.animation.PathInterpolator(.2f,.8f,.2f,1f)
+            addUpdateListener{lift=it.animatedValue as Float;invalidate()}
+        }.start()
     }
 
     fun dismiss() {

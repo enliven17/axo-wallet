@@ -106,7 +106,7 @@ class Wallet(private val app:Main) {
     private var pending=false
     private var background=false
     private var loaded=false
-    private var dialog:AlertDialog?=null
+    private var dialog:Dialog?=null
     @Volatile var identity=""
         private set
 
@@ -169,8 +169,18 @@ class Wallet(private val app:Main) {
         return true
     }
     private fun toast(s:String)=Toast.makeText(app,s,Toast.LENGTH_LONG).show()
+    private val dp get()=app.resources.displayMetrics.density
+    private fun round(fill:Int,radius:Float,edge:Int=0)=android.graphics.drawable.GradientDrawable().apply {
+        setColor(fill);cornerRadius=radius*dp;if(edge!=0)setStroke(dp.toInt().coerceAtLeast(1),edge)
+    }
+    private val bold=android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT,700,false)
     private fun field(hint:String,phrase:Boolean=false)=EditText(app).apply {
         this.hint=hint
+        textSize=16f;setTextColor(-1);setHintTextColor(0xff6b7686.toInt())
+        background=round(0xff0b0d11.toInt(),14f,0xff232932.toInt())
+        val p=(14*dp).toInt();setPadding(p,p,p,p)
+        layoutParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=(10*dp).toInt()}
+        if(phrase)minLines=4
         inputType=InputType.TYPE_CLASS_TEXT or (if(phrase)
             InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             else InputType.TYPE_TEXT_VARIATION_PASSWORD)
@@ -178,32 +188,77 @@ class Wallet(private val app:Main) {
         importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         isSaveEnabled=false
     }
+    // the action a forced close takes (app sent to background): the safe choice, as a tap on it would
+    private var escape:(()->Unit)?=null
+    /** One Axo sheet: a floating dark card over the launch particles, with the app's own buttons. */
     private fun panel(title:String,text:String,yes:String,no:String="Cancel",
-                      fields:List<EditText> = emptyList(),cancel:()->Unit={},ok:()->Unit) {
-        val dp=app.resources.displayMetrics.density
+                      fields:List<EditText> = emptyList(),words:List<String> = emptyList(),
+                      cancel:()->Unit={},ok:()->Unit) {
+        val pad=(24*dp).toInt()
+        val onLaunch=app.launch.parent!=null
+        if(onLaunch)app.launch.raise()
+        val d=Dialog(app,android.R.style.Theme_Material_Dialog_NoActionBar)
+        fun choose(action:()->Unit)={_:android.view.View->escape=null;d.dismiss();action()}
+        fun button(label:String,primary:Boolean,action:()->Unit)=Button(app).apply {
+            this.text=label;isAllCaps=false;textSize=16f;typeface=bold;stateListAnimator=null
+            setTextColor(if(primary)0xff07080a.toInt() else -1)
+            background=round(if(primary)0xff70d6ff.toInt() else 0xff1a1f27.toInt(),16f)
+            setOnClickListener(choose(action))
+            layoutParams=LinearLayout.LayoutParams(-1,(54*dp).toInt()).apply{topMargin=(10*dp).toInt()}
+        }
         val box=LinearLayout(app).apply {
             orientation=LinearLayout.VERTICAL
-            val pad=(24*dp).toInt()
-            setPadding(pad,pad,pad,pad/2)
-            addView(ImageView(app).apply{setImageResource(R.drawable.axo)},(48*dp).toInt(),(48*dp).toInt())
-            addView(TextView(app).apply{this.text=title;textSize=24f;setTextColor(-1);setPadding(0,pad/2,0,pad/2)})
-            addView(TextView(app).apply{this.text=text;textSize=16f;setTextColor(0xffc9d9e8.toInt());setLineSpacing(5*dp,1f)})
-            fields.forEach{addView(it)}
+            setPadding(pad,pad,pad,pad)
+            addView(ImageView(app).apply{setImageResource(R.drawable.axo_splash)},(40*dp).toInt(),(40*dp).toInt())
+            addView(TextView(app).apply {
+                this.text=title;textSize=26f;typeface=bold;letterSpacing=-.03f;setTextColor(-1)
+                setPadding(0,(16*dp).toInt(),0,(8*dp).toInt())
+            })
+            addView(TextView(app).apply{this.text=text;textSize=15f;setTextColor(0xffa0aaba.toInt());setLineSpacing(4*dp,1f)})
+            if(words.isNotEmpty()) addView(GridLayout(app).apply {
+                columnCount=2
+                words.forEachIndexed { i,word ->
+                    addView(TextView(app).apply {
+                        val n=android.text.SpannableString("%02d  %s".format(i+1,word))
+                        n.setSpan(android.text.style.ForegroundColorSpan(0xff6b7686.toInt()),0,2,0)
+                        this.text=n;textSize=15f;typeface=bold;setTextColor(-1)
+                        background=round(0xff0b0d11.toInt(),12f,0xff232932.toInt())
+                        val p=(12*dp).toInt();setPadding(p,p*3/4,p,p*3/4)
+                    },GridLayout.LayoutParams(GridLayout.spec(i/2),GridLayout.spec(i%2,1f)).apply {
+                        width=0;val m=(3*dp).toInt();setMargins(m,m,m,m)
+                    })
+                }
+            },LinearLayout.LayoutParams(-1,-2).apply{topMargin=(14*dp).toInt();marginStart=-(3*dp).toInt();marginEnd=-(3*dp).toInt()})
+            fields.forEach{(it.parent as? android.view.ViewGroup)?.removeView(it);addView(it)}
+            addView(android.view.View(app),-1,(6*dp).toInt())
+            addView(button(yes,true,ok))
+            if(no.isNotEmpty())addView(button(no,false,cancel))
         }
-        dialog=AlertDialog.Builder(app,android.R.style.Theme_Material_Dialog_Alert)
-            .setView(ScrollView(app).apply{addView(box)})
-            .setCancelable(false).setPositiveButton(yes){_,_->ok()}
-            .apply{if(no.isNotEmpty())setNegativeButton(no){_,_->cancel()}}
-            .create().apply {
-                window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply{
-                    setColor(0xff10151e.toInt());cornerRadius=22*dp
-                })
-                setOnDismissListener { if(dialog===it)dialog=null }
-                show()
-                getButton(-1).setTextColor(0xff64ddff.toInt())
-                getButton(-2).setTextColor(0xffbdc8d5.toInt())
+        val card=ScrollView(app).apply {
+            background=round(0xff12151b.toInt(),28f,0xff232932.toInt());clipToOutline=true
+            isVerticalScrollBarEnabled=false;addView(box)
+        }
+        escape=if(no.isNotEmpty())cancel else ok
+        dialog=d
+        d.apply {
+            setContentView(card)
+            setCancelable(false)
+            window?.apply {
+                addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+                setDimAmount(if(onLaunch)0f else .35f)
+                setGravity(android.view.Gravity.BOTTOM)
+                setLayout(-1,-2)
+                decorView.setPadding((12*dp).toInt(),0,(12*dp).toInt(),(12*dp).toInt())
             }
+            setOnDismissListener { if(dialog===it)dialog=null }
+            show()
+        }
+        if(android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            card.alpha=0f;card.translationY=32*dp
+            card.animate().alpha(1f).translationY(0f).setDuration(320)
+                .setInterpolator(android.view.animation.PathInterpolator(.2f,.8f,.2f,1f)).start()
+        }
     }
     private fun auth(title:String,fail:()->Unit,ok:()->Unit) {
         if(background || pending) return fail()
@@ -251,10 +306,7 @@ class Wallet(private val app:Main) {
         if(!pending && active){
             active=false
             app.web.visibility=android.view.View.INVISIBLE
-            dialog?.takeIf{it.isShowing}?.let {
-                if(it.getButton(-2)?.visibility==android.view.View.VISIBLE) it.getButton(-2).performClick()
-                else it.getButton(-1).performClick()
-            }
+            dialog?.takeIf{it.isShowing}?.let { val run=escape;escape=null;it.dismiss();run?.invoke() }
         }
     }
     fun resume(){
@@ -262,7 +314,7 @@ class Wallet(private val app:Main) {
         if((loaded || retryUnlock) && !active && !pending && dialog?.isShowing!=true) {retryUnlock=false;start()}
     }
     private fun welcome(){
-        panel("Axo Wallet","Stellar Testnet\n\nCreate a wallet with 24 recovery words or restore an Axo wallet on this device. Never share your words, even with Axo AI.","Create wallet","Import wallet",cancel={imports()}){
+        panel("Your wallet. Your call.","Create a wallet with 24 recovery words or restore an Axo wallet on this device. Never share your words, even with Axo AI.","Create wallet","Import wallet",cancel={imports()}){
             showPhrase(randomBytes(32),true)
         }
     }
@@ -280,13 +332,12 @@ class Wallet(private val app:Main) {
     }
     private fun showPhrase(data:ByteArray,creating:Boolean) {
         val words=recovery.phrase(data).split(" ")
-        val lines=words.mapIndexed { i,word -> (i+1).toString()+". "+word }.chunked(2).joinToString("\n"){it.joinToString("       ")}
-        panel("Recovery phrase","Write these down in numbered order. Store offline. Anyone with these words controls your funds.\n\n"+lines,
-            if(creating)"Verify" else "Done",if(creating)"Cancel" else "",cancel={data.fill(0);welcome()}){
+        panel("Recovery phrase","Write these down in numbered order. Store offline. Anyone with these words controls your funds.",
+            if(creating)"Verify" else "Done",if(creating)"Cancel" else "",words=words,cancel={data.fill(0);welcome()}){
             if(!creating) data.fill(0) else {
                 val positions=(1..24).shuffled(java.security.SecureRandom()).take(3).sorted()
                 val fields=positions.map{field("Word "+it)}
-                panel("Check your backup","Enter the requested words from your paper copy.","Create","Review",fields,{showPhrase(data,true)}){
+                panel("Check your backup","Enter the requested words from your paper copy.","Create","Review",fields,cancel={showPhrase(data,true)}){
                     val correct=positions.indices.all{fields[it].text.toString().trim()==words[positions[it]-1]}
                     fields.forEach{it.text.clear()}
                     if(correct)open(data) else {toast("Words did not match.");showPhrase(data,true)}

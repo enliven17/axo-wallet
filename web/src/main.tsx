@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { Flow } from "./Flow";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   ArrowDownLeft,
@@ -27,11 +27,10 @@ import {
   Info,
   LoaderCircle,
   RotateCcw,
-  BookOpen,
+  SquarePen,
   ChevronDown,
   Link2,
   FileText,
-  Trash2,
   CircleAlert,
   Landmark,
   Fingerprint,
@@ -115,6 +114,42 @@ const logo = (
     <img src="./stellar.svg" alt="" />
   </span>
 );
+/** A payment draft lives in the conversation as an assistant turn; the marker keeps it apart from text. */
+const DRAFT = "\u0001";
+type Draft = { amount: string; to: string; name: string; hash?: string };
+const readDraft = (m: string): Draft | null => (m.startsWith(DRAFT) ? JSON.parse(m.slice(1)) : null);
+const asText = (m: string) => {
+  const d = readDraft(m);
+  return d ? `Drafted a payment of ${d.amount} XLM to ${d.name || d.to}${d.hash ? ", signed and sent" : ""}.` : m;
+};
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Reveals a new reply a few words at a time so it can be read as it arrives; `after` (a draft card) follows once the text is done. */
+function Typed({ text, live, after }: { text: string; live: boolean; after?: ReactNode }) {
+  const words = text.split(/(\s+)/);
+  const [n, setN] = useState(live && !calm ? 0 : words.length);
+  useEffect(() => {
+    if (n >= words.length) return;
+    const t = setTimeout(() => {
+      setN((v) => Math.min(words.length, v + 2));
+      const log = document.querySelector(".thread");
+      if (log) log.scrollTop = log.scrollHeight;
+    }, 55);
+    return () => clearTimeout(t);
+  }, [n, words.length]);
+  const done = n >= words.length;
+  useEffect(() => {
+    // the card lands after the text, so bring it fully into view once it is there
+    if (done && after && live) setTimeout(() => document.querySelector(".thread")?.scrollTo({ top: 1e6, behavior: calm ? "auto" : "smooth" }), 60);
+  }, [done]);
+  return (
+    <>
+      {words.slice(0, n).map((w, k) => (/^\s+$/.test(w) ? w : <span key={k} className={live && !calm ? "w" : undefined}>{w}</span>))}
+      {n >= words.length && after && <div className="arrive">{after}</div>}
+    </>
+  );
+}
+
 function App() {
   const [unlock, setUnlock] = useState(Boolean(bridge?.hasPasskey?.()));
   const [hybrid, setHybrid] = useState(false);
@@ -411,6 +446,13 @@ function App() {
   function send() {
     task("Signing & submitting…", async () => {
       const r = await axo.send(id, to, amount);
+      if (origin === "Axo AI")
+        chat((old) => {
+          const drafts = old.map(readDraft);
+          let i = drafts.length - 1;
+          while (i >= 0 && !(drafts[i] && !drafts[i]!.hash && drafts[i]!.to === to && drafts[i]!.amount === amount)) i--;
+          return i < 0 ? old : old.map((m, j) => (j === i ? DRAFT + JSON.stringify({ ...readDraft(m)!, hash: r.hash }) : m));
+        });
       record(
         "Sent to " + (recipient?.name || short(to)),
         "−" + amount,
@@ -431,16 +473,10 @@ function App() {
         ...old,
         m
           ? access && id
-            ? "Review the payment draft before signing."
+            ? DRAFT + JSON.stringify({ amount: m[1], to: m[2], name: contacts.find((c) => c.address === m[2])?.name ?? "" })
             : "Enable wallet access to draft a payment."
           : e.reply,
       ]);
-      if (m && access && id) {
-        setOrigin("Axo AI");
-        sum(m[1]);
-        dest(m[2]);
-        modal("Send");
-      }
     } else {
       if (e.stage === "done" || e.stage === "error") setAuth(false);
       if (e.stage === "done") {
@@ -487,27 +523,22 @@ function App() {
         return;
       }
       const c = contacts.find((c) => key(c.name) === request.recipient);
-      if (!c) {
-        warn("No exact contact match. Check the saved name in Contacts.");
-        return;
-      }
+      const asked = input;
       type("");
       warn("");
-      sum(request.amount);
-      dest(c.address);
-      setOrigin("Axo AI");
-      try {
-        if (
-          c.address === id ||
-          units(request.amount) > BigInt(Math.round(bal * 1e7))
-        )
-          throw Error("Check recipient and balance.");
-        if (stale) throw Error("Refresh the balance before sending.");
-        modal("Review transfer");
-      } catch (e) {
-        modal("Send");
-        warn(String(e).replace(/^Error: /, ""));
-      }
+      chat([...messages, asked]);
+      work("Checking contacts…");
+      // parsed on the device, so no provider sees the contact list
+      setTimeout(() => {
+        work("");
+        let reply: string;
+        if (!c) reply = `I couldn’t find a contact named “${request.recipient}”. Check the saved name in Contacts and ask again.`;
+        else if (c.address === id) reply = "That contact is this wallet’s own address. Pick another recipient.";
+        else if (units(request.amount) > BigInt(Math.round(bal * 1e7))) reply = `Your balance is ${money(bal)} XLM, which is not enough for ${request.amount} XLM.`;
+        else if (stale) reply = "Refresh your balance on the Wallet tab first, then ask again.";
+        else reply = DRAFT + JSON.stringify({ amount: request.amount, to: c.address, name: c.name });
+        chat((old) => [...old, reply]);
+      }, 700);
       return;
     }
     if (!connected) {
@@ -516,7 +547,7 @@ function App() {
     }
     const history = messages
       .slice(-6)
-      .map((m, i) => (i % 2 ? "Assistant: " : "User: ") + m)
+      .map((m, i) => (i % 2 ? "Assistant: " : "User: ") + asText(m))
       .join("\n");
     chat([...messages, input]);
     type("");
@@ -577,10 +608,23 @@ function App() {
     const timer = setTimeout(() => notify(""), 2300);
     return () => clearTimeout(timer);
   }, [notice]);
+  // replies already on screen are not typed again when the chat remounts
+  const seen = useRef(0);
+  useEffect(() => {
+    seen.current = messages.length;
+  }, [messages]);
   useEffect(() => {
     const log = document.querySelector(".thread");
     if (log) log.scrollTop = messages.length ? log.scrollHeight : 0;
   }, [messages, tab, busy]);
+  function reviewDraft(d: Draft) {
+    if (units(d.amount) > BigInt(Math.round(bal * 1e7))) return warn("Check recipient and balance.");
+    if (stale) return warn("Refresh the balance before sending.");
+    setOrigin("Axo AI");
+    sum(d.amount);
+    dest(d.to);
+    modal("Review transfer");
+  }
   function draft(text: string) {
     type(text);
     document.querySelector<HTMLTextAreaElement>(".compose textarea")?.focus();
@@ -822,10 +866,13 @@ function App() {
           if (node) node.inert = !!sheet;
         }}
       >
-        <header>
-          <strong>{face}Axo Wallet</strong>
-          {network}
-        </header>
+        {/* the chat tab carries its own bar */}
+        {tab !== "Axo AI" && (
+          <header>
+            <strong>{face}Axo Wallet</strong>
+            {network}
+          </header>
+        )}
         <section
           key={tab}
           style={{ "--travel": direction * 18 + "px" } as React.CSSProperties}
@@ -997,7 +1044,7 @@ function App() {
                 <button className="row" onClick={() => modal("About Axo")}>
                   <Info />
                   <span>About Axo</span>
-                  <small>v0.5.0</small>
+                  <small>v0.5.1</small>
                   <ChevronRight />
                 </button>
               </div>
@@ -1005,84 +1052,73 @@ function App() {
           ) : (
             <>
               <div className="chatRoom">
-                <div className="chatTools">
-                  <button
-                    disabled={!!busy || auth}
-                    onClick={() => modal("AI accounts")}
-                  >
-                    <span>
-                      {name}
-                      <small>
-                        {auth
-                          ? "Signing in"
-                          : connected
-                            ? "Connected"
-                            : "Connect account"}
-                      </small>
-                    </span>
-                    <ChevronDown />
-                  </button>
-                  <button
-                    className="accessControl"
-                    role="switch"
-                    aria-checked={access}
-                    disabled={!!busy || auth}
-                    onClick={permission}
-                  >
-                    {access ? <ShieldCheck /> : <LockKeyhole />}
-                    {access ? "Wallet on" : "Wallet off"}
-                  </button>
+                <header className="chatTools">
+                  <strong>
+                    {face}
+                    Axo
+                  </strong>
                   {!!messages.length && (
                     <button
+                      className="newChat"
                       disabled={!!busy}
-                      aria-label="Clear conversation"
                       onClick={() => modal("Clear chat")}
                     >
-                      <Trash2 />
+                      <SquarePen />
+                      New chat
                     </button>
                   )}
-                </div>
+                </header>
                 <div className="thread" role="log" aria-label="Conversation">
                   {!messages.length ? (
                     <>
-                      <div className="welcome">
+                      <div className="welcome askCard">
                         <Flow />
-                        {face}
                         <h2>Ask Axo</h2>
                         <p>
-                          Named payments stay on this device. Other messages go
-                          to {name}.
+                          Payments to saved contacts are read on this device.
+                          Never share your recovery words.
                         </p>
+                        <div className="askSettings">
+                          <button
+                            disabled={!!busy || auth}
+                            onClick={() => modal("AI accounts")}
+                          >
+                            <span>
+                              Assistant
+                              <small>
+                                {auth ? "Signing in" : connected ? "Connected" : "Not connected"}
+                              </small>
+                            </span>
+                            <b>
+                              {name}
+                              <ChevronDown />
+                            </b>
+                          </button>
+                          <button
+                            role="switch"
+                            aria-checked={access}
+                            disabled={!!busy || auth}
+                            onClick={permission}
+                          >
+                            <span>
+                              Wallet access
+                              <small>
+                                {access ? "Balance and payment drafts" : "Nothing shared"}
+                              </small>
+                            </span>
+                            <i className="toggle" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
                       <div className="quickAsk">
-                        {(
-                          [
-                            [
-                              ArrowUpRight,
-                              "Send XLM",
-                              contacts.length
-                                ? "Send 5 XLM to " + contacts[0].name
-                                : "Help me send XLM",
-                            ],
-                            [
-                              BookOpen,
-                              "Understand my vault",
-                              "Explain how my vault works",
-                            ],
-                            [
-                              ShieldCheck,
-                              "Protect my wallet",
-                              "How can I safely back up my Axo wallet?",
-                            ],
-                          ] as const
-                        ).map(([Glyph, label, q]) => (
-                          <button
-                            key={String(label)}
-                            onClick={() => draft(String(q))}
-                          >
-                            <Glyph />
-                            {String(label)}
-                            <ChevronRight />
+                        {[
+                          contacts.length
+                            ? "Send 5 XLM to " + contacts[0].name
+                            : "How do I send XLM?",
+                          "How does my vault work?",
+                        ].map((q) => (
+                          <button key={q} onClick={() => draft(q)}>
+                            {q}
                           </button>
                         ))}
                       </div>
@@ -1097,9 +1133,41 @@ function App() {
                         <div key={i} className="answer">
                           <div className="byline">
                             {face}
-                            {name}
+                            {readDraft(m) ? "Axo" : name}
                           </div>
-                          {m
+                          {readDraft(m) ? (() => {
+                            const d = readDraft(m)!;
+                            return (
+                              <Typed
+                                live={i >= seen.current}
+                                text={d.hash ? "Done. The payment is signed and confirmed on Stellar Testnet." : "Here is the payment I drafted. Check the recipient, then sign it on this device."}
+                                after={
+                                  <div className="payDraft">
+                                    <div className="summary">
+                                      <Flow />
+                                      <small>{d.hash ? "Sent" : "Payment draft"}</small>
+                                      <h2>{d.amount} XLM</h2>
+                                      {d.name ? "To " + d.name : "Stellar Testnet"}
+                                    </div>
+                                    <code>{d.to}</code>
+                                    {d.hash ? (
+                                      <button className="full" onClick={() => copy(d.hash!)}>
+                                        <Copy />
+                                        Copy transaction hash
+                                      </button>
+                                    ) : (
+                                      <button className="primary" disabled={!!busy} onClick={() => reviewDraft(d)}>
+                                        <LockKeyhole />
+                                        Review and sign
+                                      </button>
+                                    )}
+                                  </div>
+                                }
+                              />
+                            );
+                          })() : i >= seen.current ? (
+                            <Typed live text={m.replace(/\*\*|`/g, "")} />
+                          ) : m
                             .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
                             .map((part, j) =>
                               part.startsWith("**") ? (
@@ -1113,7 +1181,7 @@ function App() {
                           <div className="answerActions">
                             <button
                               aria-label="Copy response"
-                              onClick={() => copy(m)}
+                              onClick={() => copy(asText(m))}
                             >
                               <Copy />
                             </button>
@@ -1129,10 +1197,10 @@ function App() {
                       ),
                     )
                   )}
-                  {busy === "Thinking…" && (
+                  {(busy === "Thinking…" || busy === "Checking contacts…") && (
                     <div className="byline" role="status">
                       <LoaderCircle className="spin" />
-                      {name} is responding
+                      {busy === "Thinking…" ? name + " is responding" : "Axo is checking your contacts"}
                     </div>
                   )}
                 </div>
@@ -1167,9 +1235,6 @@ function App() {
                     <ArrowUp />
                   </button>
                 </form>
-                <small className="chatHint">
-                  Never share recovery words or private keys.
-                </small>
               </div>
             </>
           )}
@@ -1810,7 +1875,7 @@ function App() {
                   <div className="summary">
                     <Flow />
                     {face}
-                    <h3>Axo Wallet</h3>Version 0.5.0
+                    <h3>Axo Wallet</h3>Version 0.5.1
                   </div>
                   <p>
                     Android preview for Stellar Testnet. This software uses a

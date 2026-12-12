@@ -959,7 +959,7 @@ main:has(.chatRoom) {
   padding-bottom: 0;
 }
 .chatRoom {
-  height: calc(100dvh - 164px - env(safe-area-inset-bottom));
+  height: calc(100dvh - 92px - env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1009,34 +1009,95 @@ main:has(.chatRoom) {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.thread .welcome {
-  margin: 6px 0 10px;
-  padding: 20px;
+.askCard {
+  margin: 6px 0 14px;
+  padding: 20px 20px 8px;
 }
-.thread .welcome h2 {
+.askCard h2 {
   font-size: 28px;
-  margin: 10px 0 4px;
+  letter-spacing: -0.04em;
+  margin: 2px 0 4px;
 }
-.thread .welcome p {
-  font-size: 13px;
-  max-width: 225px;
+.askCard p {
   margin: 0;
+  font-size: 13px;
+  max-width: 260px;
+}
+.askSettings {
+  margin-top: 16px;
+  border-top: 1px solid #ffffff1a;
+}
+.askSettings button {
+  width: 100%;
+  min-height: 60px;
+  justify-content: space-between;
+  text-align: left;
+  background: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  font-size: 14px;
+}
+.askSettings button + button {
+  border-top: 1px solid #ffffff1a;
+}
+.askSettings small {
+  display: block;
+  color: #9fb4cf;
+  font-size: 12px;
+  font-weight: 600;
+}
+.askSettings b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.askSettings b svg {
+  width: 16px;
+}
+.toggle {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: #ffffff26;
+  position: relative;
+  transition: background-color 0.2s;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.2s;
+}
+[aria-checked="true"] .toggle {
+  background: var(--blue);
+}
+[aria-checked="true"] .toggle::after {
+  transform: translateX(18px);
+}
+.chatTools img {
+  width: 30px;
+}
+.quickAsk {
+  display: grid;
+  gap: 8px;
 }
 .quickAsk button {
   width: 100%;
   justify-content: flex-start;
   text-align: left;
-  gap: 13px;
   font-size: 14px;
-  min-height: 52px;
-}
-.quickAsk svg:first-child {
-  color: var(--blue);
-}
-.quickAsk svg:last-child {
-  margin-left: auto;
-  width: 16px;
-  color: var(--muted);
+  min-height: 50px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
 }
 .thread .bubble {
   margin: 12px 0 20px auto;
@@ -1117,5 +1178,75 @@ main:has(.chatRoom) {
 @media (prefers-reduced-motion: reduce) {
   .answer {
     animation: none;
+  }
+}
+.payDraft {
+  margin: 12px 0 4px;
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  white-space: normal;
+}
+.payDraft .summary {
+  margin-bottom: 0;
+}
+.payDraft code {
+  display: block;
+  padding: 12px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  background: none;
+  overflow-wrap: anywhere;
+}
+.payDraft button {
+  width: 100%;
+}
+.thread .bubble {
+  animation: messageIn 0.25s ease-out;
+}
+.arrive {
+  animation: arrive 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+.chatTools strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 21px;
+  margin-right: auto;
+}
+.chatTools strong img {
+  width: 34px;
+}
+.newChat {
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive,
+  .thread .bubble {
+    animation: none;
+  }
+}
+/* each new word sharpens out of a blur as it lands */
+.w {
+  display: inline-block;
+  animation: sharpen 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes sharpen {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(3px);
   }
 }

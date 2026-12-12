@@ -15,12 +15,12 @@ Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hack
 
 <p align="center">
   <a href="brand/screens/v0.5.0/wallet.png"><img src="brand/screens/v0.5.0/wallet.png" width="24%" alt="Wallet with 99 test XLM and a passkey-protected vault"></a>
-  <a href="brand/screens/v0.5.0/chat.png"><img src="brand/screens/v0.5.0/chat.png" width="24%" alt="Axo AI with wallet access off"></a>
+  <a href="brand/screens/v0.5.1/chat-draft.png"><img src="brand/screens/v0.5.1/chat-draft.png" width="24%" alt="Axo AI drafts a 10 XLM payment to Alex inside the conversation"></a>
   <a href="brand/screens/v0.5.0/receive.png"><img src="brand/screens/v0.5.0/receive.png" width="24%" alt="Receive test XLM using the vault QR code"></a>
   <a href="brand/screens/v0.5.0/activity.png"><img src="brand/screens/v0.5.0/activity.png" width="24%" alt="Activity showing a 100 XLM deposit and a 1 XLM payment"></a>
 </p>
 
-These [v0.5.0 screenshots](brand/screens/v0.5.0/) use the WebView interface from the published APK, a Stellar Testnet vault and sample contacts and activity. Select an image to view it at full size.
+The chat capture shows v0.5.1, where payment drafts arrive as cards in the conversation. [v0.5.1 captures](brand/screens/v0.5.1/) also show the new welcome and recovery phrase sheets. The other [v0.5.0 screenshots](brand/screens/v0.5.0/) use the WebView interface from the published APK, a Stellar Testnet vault and sample contacts and activity. Select an image to view it at full size.
 
 ## Try a transfer
 
