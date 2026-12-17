@@ -36,3 +36,10 @@ test("address book rejects duplicates, invalid addresses and own address", () =>
   );
   expect(validContact([], c, a)).toContain("own");
 });
+test("the pre-saved fee account contact is valid, never duplicated and matches the prefilled command", () => {
+  const fee = { name: "My fee account", address: Keypair.random().publicKey() };
+  expect(validContact([], fee, "")).toBe("");
+  expect(validContact([fee], fee, "")).not.toBe("");
+  expect(validContact([{ name: "My fee account", address: Keypair.random().publicKey() }], fee, "")).toContain("name");
+  expect(paymentRequest("Send 5 XLM to " + fee.name)).toEqual({ recipient: "my fee account", amount: "5" });
+});
