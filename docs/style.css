@@ -683,8 +683,23 @@ a:active {
   height: auto;
   padding: 70px 0;
 }
+/* without motion the demo panels stack in one tall phone instead of animating */
 .static .visual {
-  display: none;
+  margin-top: 8px;
+}
+.static .demoPhone {
+  aspect-ratio: auto;
+  padding: 8% 0 10%;
+}
+.static .demoHead,
+.static .panel {
+  position: relative;
+  inset: auto;
+  margin-inline: 8%;
+}
+.static .panel {
+  visibility: visible;
+  margin-top: 12cqw;
 }
 .static article {
   visibility: visible;
