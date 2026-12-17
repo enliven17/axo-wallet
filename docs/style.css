@@ -154,6 +154,27 @@ p {
 .cta {
   gap: 22px;
   margin-top: 36px;
+  flex-wrap: wrap;
+}
+.qr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.qr img {
+  display: block;
+  border-radius: 10px;
+}
+.qr figcaption {
+  max-width: 8em;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #aab2c1;
+}
+#get .qr {
+  justify-content: center;
+  margin-bottom: 18px;
 }
 .button {
   background: linear-gradient(#a6f6ff, #41ddff 45%, #08a3f1);
@@ -545,7 +566,7 @@ h2 {
     transparent
   );
 }
-#get img {
+#get > img {
   width: 94px;
 }
 #get p {
@@ -627,6 +648,9 @@ a:active {
   .cta small {
     text-align: left;
     font-size: 11px;
+  }
+  .qr {
+    display: none;
   }
   .note {
     max-width: 370px;

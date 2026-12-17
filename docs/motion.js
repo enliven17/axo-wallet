@@ -112,7 +112,7 @@ if (
     navigate(location.hash || "#top", true),
   );
   if (location.hash) requestAnimationFrame(() => navigate(location.hash, true));
-  gsap.from("#get img", {
+  gsap.from("#get > img", {
     y: 32,
     scale: 0.7,
     scrollTrigger: {
