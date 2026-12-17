@@ -178,6 +178,10 @@ small,
   color: #aab2c1;
   letter-spacing: -0.015em;
 }
+.note {
+  max-width: 445px;
+  margin-top: 20px;
+}
 .explore {
   position: absolute;
   bottom: 30px;
@@ -623,6 +627,10 @@ a:active {
   .cta small {
     text-align: left;
     font-size: 11px;
+  }
+  .note {
+    max-width: 370px;
+    margin: 16px auto 0;
   }
   .button {
     padding: 15px 20px;
