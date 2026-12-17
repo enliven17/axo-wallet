@@ -119,7 +119,7 @@ export function account(keys: {
       if (!state) throw Error("Vault unavailable.");
       return state.point;
     },
-    async deploy(wasm: Uint8Array, point?: Uint8Array) {
+    async deploy(wasm: Uint8Array, point?: Uint8Array, progress = () => {}) {
       const existing = await discover();
       if (existing)
         throw Error("Vault already exists. Reopen Axo to recover it.");
@@ -128,6 +128,7 @@ export function account(keys: {
       } catch {
         await server.requestAirdrop(payer);
       }
+      progress();
       await run(Operation.uploadContractWasm({ wasm }));
       const r = await run(
         Operation.createCustomContract({

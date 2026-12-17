@@ -116,6 +116,7 @@ const logo = (
 );
 /** A payment draft lives in the conversation as an assistant turn; the marker keeps it apart from text. */
 const DRAFT = "\u0001";
+const SETUP = ["Requesting test XLM…", "Deploying vault…", "Depositing 100 XLM…"];
 type Draft = { amount: string; to: string; name: string; hash?: string };
 const readDraft = (m: string): Draft | null => (m.startsWith(DRAFT) ? JSON.parse(m.slice(1)) : null);
 const asText = (m: string) => {
@@ -412,7 +413,7 @@ function App() {
           [enrolled] = await credential("create");
           setPoint(enrolled);
         }
-        work("Creating your vault...");
+        work(SETUP[0]);
         v = await axo.deploy(
           new Uint8Array(
             await (
@@ -420,12 +421,13 @@ function App() {
             ).arrayBuffer(),
           ),
           enrolled,
+          () => work(SETUP[1]),
         );
         if (!StrKey.isValidContract(v)) throw Error("Invalid vault");
         if (!bridge.register(v)) throw Error("Cannot save vault address.");
         setId(v);
       }
-      work("Funding vault…");
+      work(id ? "Funding vault…" : SETUP[2]);
       const r = await axo.fund(v);
       record("Testnet deposit", "+100", r.hash, axo.payer);
       // once per install: a recipient the user owns, so a first chat payment needs no second wallet
@@ -1305,6 +1307,16 @@ function App() {
                 <div className="empty" role="status">
                   <LoaderCircle className="spin" />
                   <h3>{busy}</h3>
+                  {SETUP.includes(busy) && (
+                    <ol className="steps">
+                      {SETUP.map((s, i) => (
+                        <li key={s} className={i < SETUP.indexOf(busy) ? "done" : ""}>
+                          {i < SETUP.indexOf(busy) ? <Check /> : <LoaderCircle className={s === busy ? "spin" : ""} />}
+                          {s.slice(0, -1)}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                   <p>Keep Axo open while Stellar processes your request.</p>
                 </div>
               ) : sheet === "Create vault" || sheet === "Add funds" ? (

@@ -549,6 +549,26 @@ aside {
   margin-top: 8px;
   font-size: 16px;
 }
+.steps {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.steps li.done {
+  color: #fff;
+}
+.steps svg {
+  width: 17px;
+  height: 17px;
+}
 .more summary {
   padding: 4px 2px;
   color: #72cdff;
