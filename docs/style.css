@@ -142,6 +142,9 @@ h1 span {
   background: linear-gradient(130deg, #a3faff, #33d4ff 42%, #0678ff);
   background-clip: text;
   color: transparent;
+  /* the tight line-height would cut descenders out of the clipped gradient */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
 }
 p {
   font-size: clamp(18px, 1.45vw, 22px);
