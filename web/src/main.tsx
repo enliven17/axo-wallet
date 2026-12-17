@@ -518,10 +518,8 @@ function App() {
       !StrKey.isValidContract(request.recipient.toUpperCase()) &&
       !StrKey.isValidEd25519PublicKey(request.recipient.toUpperCase())
     ) {
-      if (!access) {
-        permission();
-        return;
-      }
+      // local drafts send nothing to the provider, so wallet access is not needed
+      if (!id) return setup();
       const c = contacts.find((c) => key(c.name) === request.recipient);
       const asked = input;
       type("");
@@ -1849,7 +1847,7 @@ function App() {
                 <>
                   <h3>Send by name</h3>
                   <p>
-                    Save a contact, enable Wallet access in Axo AI and type
+                    Save a contact, open Axo AI and type
                     “Send 5 XLM to Alex” or “Ayşe’ye 5 XLM gönder”. The app
                     looks up the exact name locally. Review the address before
                     signing.
