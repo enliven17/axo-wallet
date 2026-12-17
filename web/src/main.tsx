@@ -1341,21 +1341,24 @@ function App() {
                           every payment. This cannot be disabled later.
                         </p>
                       )}
-                      <label className="agree">
-                        <input
-                          type="checkbox"
-                          checked={accepted}
-                          onChange={(e) => accept(e.target.checked)}
-                        />
-                        {hybrid
-                          ? "I understand my backup cannot replace a lost passkey. I will keep both."
-                          : "I have saved my Axo recovery words or will export an encrypted backup after setup."}
-                      </label>
+                      {(hybrid || !identity?.checked) && (
+                        <label className="agree">
+                          <input
+                            type="checkbox"
+                            checked={accepted}
+                            onChange={(e) => accept(e.target.checked)}
+                          />
+                          {hybrid
+                            ? "I understand my backup cannot replace a lost passkey. I will keep both."
+                            : "I have saved my Axo recovery words or will export an encrypted backup after setup."}
+                        </label>
+                      )}
                     </>
                   )}
                   <button
                     className="primary"
-                    disabled={!id && !accepted}
+                    // the 3-word check on this install already confirmed the backup
+                    disabled={!id && !accepted && (hybrid || !identity?.checked)}
                     onClick={fund}
                   >
                     {id ? "Add 100 XLM" : "Create and fund vault"}

@@ -133,9 +133,9 @@ class Wallet(private val app:Main) {
     }
     private fun info(keys:Signer,legacy:Boolean)=JSONObject().put("fee",keys.fee.b64())
         .put("pq",keys.pq.b64()).put("expected",keys.expected).put("legacy",legacy)
-        .put("vault",vault).put("secure",secure).toString()
+        .put("vault",vault).put("secure",secure).put("checked",prefs.getBoolean("checked",false)).toString()
 
-    private fun open(material:ByteArray?=null,id:String="") {
+    private fun open(material:ByteArray?=null,id:String="",checked:Boolean=false) {
         val raw=material ?: try { read() } catch(_:Exception) {
             return locked("Cannot read this wallet. Keep the app data and check your backup.")
         }
@@ -147,7 +147,7 @@ class Wallet(private val app:Main) {
                 val cipher=Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE,key(true))
                 check(prefs.edit().putString("seed",(cipher.iv+cipher.doFinal(raw)).b64())
-                    .putString("contract",id).commit())
+                    .putString("contract",id).putBoolean("checked",checked).commit())
             }
             identity=info(keys,raw.size==64)
             active=true
@@ -340,7 +340,7 @@ class Wallet(private val app:Main) {
                 panel("Check your backup","Enter the requested words from your paper copy.","Create","Review",fields,cancel={showPhrase(data,true)}){
                     val correct=positions.indices.all{fields[it].text.toString().trim()==words[positions[it]-1]}
                     fields.forEach{it.text.clear()}
-                    if(correct)open(data) else {toast("Words did not match.");showPhrase(data,true)}
+                    if(correct)open(data,checked=true) else {toast("Words did not match.");showPhrase(data,true)}
                 }
             }
         }
