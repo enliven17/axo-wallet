@@ -11,7 +11,7 @@ Axo is an Android wallet for people who want to ask an AI assistant to prepare a
 
 Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). This is a **Testnet preview**. Use test funds only.
 
-## Inside Axo Wallet v0.5.1
+## Inside Axo Wallet v0.5.2
 
 <p align="center">
   <a href="brand/screens/v0.5.0/wallet.png"><img src="brand/screens/v0.5.0/wallet.png" width="24%" alt="Wallet with 99 test XLM and a passkey-protected vault"></a>
@@ -20,20 +20,22 @@ Built for [Stellar Hacks Full Orbit](https://dorahacks.io/hackathon/stellar-hack
   <a href="brand/screens/v0.5.0/activity.png"><img src="brand/screens/v0.5.0/activity.png" width="24%" alt="Activity showing a 100 XLM deposit and a 1 XLM payment"></a>
 </p>
 
-The [v0.5.1 chat screens](brand/screens/v0.5.1/) show the assistant and wallet permissions together, followed by an example payment in the conversation. The [other screenshots](brand/screens/v0.5.0/) show v0.5.0. These examples use Stellar Testnet and sample contacts. Select any image to view it at full size.
+The [v0.5.1 chat screens](brand/screens/v0.5.1/) show the assistant and wallet permissions together, followed by example payments in the conversation. The [other screenshots](brand/screens/v0.5.0/) show v0.5.0. The v0.5.2 onboarding changes are described below and are not captured yet. These examples use Stellar Testnet and sample contacts. Select any image to view it at full size.
 
 ## Try a transfer
 
 1. Install the universal APK on Android 10 or newer with a current Android System WebView. The supported architectures are arm64 and x86_64.
-2. Create your wallet, record and verify your words, then tap **Set up wallet** to create a vault. Friendbot funds a separate fee account. Axo uploads the contract, deploys your vault and deposits 100 test XLM.
-3. Open **Receive** on a second device and copy the contract address. You can also use an existing Stellar Testnet account as the destination.
-4. On the first device, tap **Send**, enter 1 XLM and review the full address before signing. Tap the payment in **Activity** to review its details and copy its transaction hash. Refresh the receiving balance manually.
+2. Create your wallet, record and verify your words, then tap **Set up wallet** to create a vault. Friendbot funds a separate fee account. Setup shows three steps as they finish: requesting test XLM, deploying the vault and depositing 100 XLM.
+3. When the vault is funded, Axo saves your own fee account as the contact **My fee account**. Tap **Try it: ask Axo to send 5 XLM**. Axo AI opens with the command ready.
+4. Send it, then tap **Review and sign** in the draft card and sign on your phone. The card turns into a receipt with the transaction hash. No AI subscription is needed for this.
+
+To pay another device instead, open **Receive** on it and copy the contract address, or use an existing Stellar Testnet account. On the first device, tap **Send**, enter 1 XLM and review the full address before signing. Tap the payment in **Activity** to review its details and copy its transaction hash. Refresh the receiving balance manually.
 
 ### Send to a saved contact
 
 Open **Contacts**, tap **New contact** and save a unique name with a valid Stellar account or contract address. Use the pencil icon to edit or remove an entry. You can also choose a contact while entering a payment.
 
-In **Axo AI**, enable **Wallet access** and enter a command such as “Send 5 XLM to Alex” or “Ayşe’ye 5 XLM gönder”. Supported commands are parsed locally, including without a connected subscription. The app checks for an exact saved name, then displays the full destination and amount for approval. It never signs a payment automatically. The address book stays in app storage and is lost if the app is uninstalled. Other prompts go to the selected provider, so avoid including personal information.
+In **Axo AI**, enter a command such as “Send 5 XLM to Alex” or “Ayşe’ye 5 XLM gönder”. Supported commands are parsed locally, without wallet access and without a connected subscription. The app checks for an exact saved name, then displays the full destination and amount for approval. It never signs a payment automatically. The address book stays in app storage and is lost if the app is uninstalled. Other prompts go to the selected provider, so avoid including personal information.
 
 <p align="center">
   <a href="brand/screens/v0.5.0/contacts.png"><img src="brand/screens/v0.5.0/contacts.png" width="32%" alt="Saved contacts and Stellar addresses"></a>
@@ -43,7 +45,7 @@ In **Axo AI**, enable **Wallet access** and enter a command such as “Send 5 XL
 
 ### Payments in Axo AI
 
-Review the amount and recipient in the chat before signing. Once Stellar confirms the payment, you can copy the transaction hash from the card.
+Review the amount and recipient in the chat before signing. Once Stellar confirms the payment, you can copy the transaction hash from the card. The two screens below come from two separate example payments.
 
 <p align="center">
   <a href="brand/screens/v0.5.1/chat-draft.png"><img src="brand/screens/v0.5.1/chat-draft.png" width="32%" alt="Axo AI drafts a 10 XLM payment to Alex inside the conversation"></a>
@@ -54,7 +56,7 @@ Review the amount and recipient in the chat before signing. Once Stellar confirm
 
 In **Axo AI**, tap **Assistant** to choose ChatGPT via Codex or Claude Code. First use downloads Alpine Linux and the selected CLI. Sign in with an eligible subscription. The CLI runs on the phone and sends your conversation to the chosen provider.
 
-In **Axo AI**, enable wallet access to share the address and balance and allow payment drafts. Try “Send 1 XLM to” followed by a full Stellar address. Changing permissions or switching providers clears the in-app conversation. Never paste a private key into chat.
+Questions that go to the provider need wallet access before Axo shares the address and balance or lets the provider draft a payment. Enable it in **Axo AI** and try “Send 1 XLM to” followed by a full Stellar address. Changing permissions or switching providers clears the in-app conversation. Never paste a private key into chat.
 
 ## How the vault works
 
@@ -81,7 +83,7 @@ The [integration test](web/smoke.ts) created a vault, deposited 100 test XLM, ch
 
 **Settings > Security and recovery > Unlock Axo** enables a passkey for this installation. Choose the **Axo Unlock** credential. The Android screen lock remains available if the provider is unavailable. Disabling unlock leaves the provider's credential in place. Existing contracts keep their payment rules.
 
-**Create vault > Require a passkey** permanently enables two signatures for withdrawals from a new Testnet vault. Save the **Axo Vault** passkey with a compatible credential provider, then verify it before deploying. Keep access to that provider. Neither recovery words nor an encrypted Axo file can replace this credential. There is no passkey rotation or reset in this version.
+**Create vault > More protection (optional) > Require a passkey** permanently enables two signatures for withdrawals from a new Testnet vault. Save the **Axo Vault** passkey with a compatible credential provider, then verify it before deploying. Keep access to that provider. Neither recovery words nor an encrypted Axo file can replace this credential. There is no passkey rotation or reset in this version.
 
 [The hybrid contract](vault/src/passkey.rs) checks a WebAuthn ES256 assertion over the SHA-256 digest of the same nonce-bound payment signed by ML-DSA-44. It checks the Android signing origin, RP ID hash, challenge, type, presence and verification flags. Passkeys use conventional P-256 cryptography. The post-quantum signature comes from ML-DSA-44. Only the public point is stored for passkey verification.
 
