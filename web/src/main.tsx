@@ -1056,7 +1056,7 @@ function App() {
                 <button className="row" onClick={() => modal("About Axo")}>
                   <Info />
                   <span>About Axo</span>
-                  <small>v0.5.1</small>
+                  <small>v0.5.2</small>
                   <ChevronRight />
                 </button>
               </div>
@@ -1919,7 +1919,7 @@ function App() {
                   <div className="summary">
                     <Flow />
                     {face}
-                    <h3>Axo Wallet</h3>Version 0.5.1
+                    <h3>Axo Wallet</h3>Version 0.5.2
                   </div>
                   <p>
                     Android preview for Stellar Testnet. This software uses a

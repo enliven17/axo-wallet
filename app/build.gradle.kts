@@ -11,8 +11,8 @@ android {
         applicationId = "app.axo.wallet"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.5.1"
+        versionCode = 9
+        versionName = "0.5.2"
     }
 
     // One APK per ABI (phones get arm64, the emulator x86_64) plus a universal one with both
