@@ -549,6 +549,16 @@ aside {
   margin-top: 8px;
   font-size: 16px;
 }
+.more summary {
+  padding: 4px 2px;
+  color: #72cdff;
+  font-size: 14px;
+  cursor: pointer;
+}
+.more[open] {
+  display: grid;
+  gap: 12px;
+}
 .content .agree {
   display: flex;
   gap: 12px;

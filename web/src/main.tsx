@@ -1321,36 +1321,40 @@ function App() {
                   </p>
                   {!id && (
                     <>
-                      <div className="group">
-                        <button
-                          className="row"
-                          role="switch"
-                          aria-checked={hybrid}
-                          disabled={!!point}
-                          onClick={() => {
-                            setHybrid(!hybrid);
-                            accept(false);
-                          }}
-                        >
-                          <Fingerprint />
-                          <span>
-                            Require a passkey
-                            <small>
-                              {point
-                                ? "Verified for deployment"
-                                : "Optional at creation"}
-                            </small>
-                          </span>
-                          <b className="switch">{hybrid ? "On" : "Off"}</b>
-                        </button>
-                      </div>
-                      {hybrid && (
-                        <p>
-                          Choose a provider such as Google Password Manager.
-                          Both the passkey and your wallet keys are required for
-                          every payment. This cannot be disabled later.
-                        </p>
-                      )}
+                      <details className="more">
+                        <summary>More protection (optional)</summary>
+                        <p>Add a passkey that every payment also needs.</p>
+                        <div className="group">
+                          <button
+                            className="row"
+                            role="switch"
+                            aria-checked={hybrid}
+                            disabled={!!point}
+                            onClick={() => {
+                              setHybrid(!hybrid);
+                              accept(false);
+                            }}
+                          >
+                            <Fingerprint />
+                            <span>
+                              Require a passkey
+                              <small>
+                                {point
+                                  ? "Verified for deployment"
+                                  : "Optional at creation"}
+                              </small>
+                            </span>
+                            <b className="switch">{hybrid ? "On" : "Off"}</b>
+                          </button>
+                        </div>
+                        {hybrid && (
+                          <p>
+                            Choose a provider such as Google Password Manager.
+                            Both the passkey and your wallet keys are required for
+                            every payment. This cannot be disabled later.
+                          </p>
+                        )}
+                      </details>
                       {(hybrid || !identity?.checked) && (
                         <label className="agree">
                           <input
