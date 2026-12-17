@@ -218,6 +218,7 @@ function App() {
   const [contactSearch, find] = useState("");
   const [returnTo, returnAfter] = useState("");
   const recipient = contacts.find((c) => c.address === to);
+  const feeContact = contacts.find((c) => c.address === axo.payer);
   function editContact(c?: Contact, from = "", prefill = "") {
     edit(c);
     setPerson(c?.name || "");
@@ -427,6 +428,17 @@ function App() {
       work("Funding vault…");
       const r = await axo.fund(v);
       record("Testnet deposit", "+100", r.hash, axo.payer);
+      // once per install: a recipient the user owns, so a first chat payment needs no second wallet
+      if (!store.feeContact)
+        try {
+          const own = { name: "My fee account", address: axo.payer };
+          if (!validContact(contacts, own, v)) {
+            const list = [...contacts, own].sort((a, b) => a.name.localeCompare(b.name));
+            store.contacts = JSON.stringify(list);
+            setContacts(list);
+          }
+          store.feeContact = "1";
+        } catch {}
       modal("Funds added");
       await refresh(v);
     });
@@ -1736,7 +1748,22 @@ function App() {
                       receipt[1].startsWith("+") ? "Source" : "Recipient",
                     )}
                   {address(receipt[2], "Transaction hash")}
-                  <button className="primary" onClick={() => modal("")}>
+                  {sheet === "Funds added" && feeContact && (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        modal("");
+                        go("Axo AI");
+                        draft("Send 5 XLM to " + feeContact.name);
+                      }}
+                    >
+                      Try it: ask Axo to send 5 XLM
+                    </button>
+                  )}
+                  <button
+                    className={sheet === "Funds added" && feeContact ? "full" : "primary"}
+                    onClick={() => modal("")}
+                  >
                     Done
                   </button>
                 </>
