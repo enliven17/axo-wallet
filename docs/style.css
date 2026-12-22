@@ -462,9 +462,10 @@ html:not(.motion) #talk ul {
   list-style: none;
 }
 .motion #more ul {
+  --ring: min(66svh, 660px);
   display: block;
   position: relative;
-  height: min(66svh, 660px);
+  height: var(--ring);
   transform-style: preserve-3d;
   perspective: 1500px;
 }
@@ -474,7 +475,7 @@ html:not(.motion) #talk ul {
   left: 50%;
   height: calc(100% - 52px);
   aspect-ratio: 9 / 20;
-  margin-left: calc((min(66svh, 660px) - 52px) * -9 / 40);
+  margin-left: calc((var(--ring) - 52px) * -9 / 40);
 }
 #more img {
   display: block;
@@ -530,8 +531,22 @@ footer {
     display: none;
   }
   .motion #more .pin {
-    padding-top: 70px;
-    gap: 26px;
+    padding-top: 84px;
+    gap: 22px;
+  }
+  .motion #more ul {
+    --ring: min(60svh, 560px);
+  }
+  .motion .lead {
+    min-height: max(520px, 100svh);
+  }
+  /* the heading already names the step, and the phone needs the room */
+  .motion .steps {
+    display: none;
+  }
+  #get {
+    gap: 18px;
+    padding-bottom: 12px;
   }
   .hero .still {
     top: 110px;

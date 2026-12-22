@@ -164,7 +164,7 @@ function buildRing() {
         zIndex: Math.round(front * 100),
         filter: `brightness(${0.22 + 0.78 * front ** 2})`,
       });
-      gsap.set($("h3", el), { opacity: clamp((front - 0.86) / 0.14) });
+      gsap.set($("h3", el), { opacity: clamp((front - 0.94) / 0.06) });
     });
   }
   gsap.to(turn, {
@@ -219,24 +219,47 @@ function buildField() {
   const wave = plain(shapes.wave());
 
   const PHONE = [0.36, -0.03, 1.2];
-  const PHONE_SMALL = [0, -0.25, 0.83];
 
   // Each scene holds its shape over a stretch of the page and morphs in between.
   // big and small are [x, y, scale]: clip space, with scale in half viewport heights.
+  // On phones a slot replaces them: the shape fills the gap the text leaves.
   // on is [section, from, to] in fractions of that section's pinned travel.
   const scenes = [
     { shape: plain(shapes.dust()), big: [0, 0, 1], small: [0, 0, 1], light: 0.5 },
-    { shape: axo, big: [0.46, 0.02, 0.7], small: [0, 0.34, 0.42], light: 1, on: ["top", 0, 0.3] },
-    { shape: plain(shapes.ask()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", -0.04, 0.21] },
-    { shape: plain(shapes.review()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", 0.31, 0.52] },
-    { shape: plain(shapes.print()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", 0.61, 0.82] },
-    { shape: plain(shapes.check()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", 0.9, 1.04] },
+    { shape: axo, big: [0.46, 0.02, 0.7], slot: "hero", light: 1, on: ["top", 0, 0.3] },
+    { shape: plain(shapes.ask()), big: PHONE, slot: "tour", light: 1, on: ["#tour", -0.04, 0.21] },
+    { shape: plain(shapes.review()), big: PHONE, slot: "tour", light: 1, on: ["#tour", 0.31, 0.52] },
+    { shape: plain(shapes.print()), big: PHONE, slot: "tour", light: 1, on: ["#tour", 0.61, 0.82] },
+    { shape: plain(shapes.check()), big: PHONE, slot: "tour", light: 1, on: ["#tour", 0.9, 1.04] },
     { shape: wave, big: [0, 0, 1], small: [0, 0, 0.8], light: 0.55, on: ["#talk"] },
-    { shape: plain(word("64")), big: [0.42, 0, 0.42], small: [0, -0.2, 0.26], light: 1, on: ["#proof", -0.05, 0.25] },
-    { shape: plain(word("2,420")), big: [0.48, 0, 0.7], small: [0, -0.2, 0.44], light: 1, on: ["#proof", 0.6, 1.05] },
+    { shape: plain(word("64")), big: [0.42, 0, 0.42], slot: "few", light: 1, on: ["#proof", -0.05, 0.25] },
+    { shape: plain(word("2,420")), big: [0.48, 0, 0.7], slot: "many", light: 1, on: ["#proof", 0.6, 1.05] },
     { shape: wave, big: [0, -0.1, 1], small: [0, 0, 0.8], light: 0.32, on: ["#more", 0, 1] },
-    { shape: axo, big: [0, 0.4, 0.43], small: [0, 0.36, 0.38], light: 1, on: ["end"] },
+    { shape: axo, big: [0, 0.4, 0.43], slot: "get", light: 1, on: ["end"] },
   ];
+
+  const rect = (s) => $(s).getBoundingClientRect();
+  // top and bottom of each gap, then half the width and height of the shape in it
+  const slots = {
+    hero: () => [rect(".hero").top + 84, rect(".hero h1").top - 8, 1.12, 1],
+    tour: () => [rect(".words").bottom + 18, rect("#tour .pin").bottom - 22, 0.4, 0.68],
+    few: () => [rect("#proof p").bottom + 20, rect("#proof .pin").bottom - 30, 1.7, 0.42],
+    many: () => [rect("#proof p").bottom + 20, rect("#proof .pin").bottom - 30, 1.02, 0.42],
+    get: () => [rect("footer").bottom - innerHeight + 88, rect("#get h2").top - 10, 1.12, 1],
+  };
+  /** Where a scene's shape sits right now, as [x, y, scale]. */
+  function spot(scene, small) {
+    if (!small) {
+      const [x, y, scale] = scene.big;
+      // squarer windows leave less room beside the text
+      return [x, y, scale * Math.min(1, innerWidth / innerHeight / 1.6)];
+    }
+    if (!scene.slot) return scene.small;
+    const [top, bottom, wide, tall] = slots[scene.slot]();
+    const half = canvas.clientHeight / 2;
+    const size = Math.min((canvas.clientWidth / 2 - 14) / wide, Math.max(0, bottom - top) / 2 / tall);
+    return [0, 1 - (top + bottom) / 2 / half, size / half];
+  }
 
   let marks = [];
   function measure() {
@@ -304,6 +327,8 @@ function buildField() {
   addEventListener(
     "pointermove",
     (e) => {
+      // a finger never leaves, so it would keep pushing the grains away
+      if (e.pointerType === "touch") return;
       mouse.x = (e.clientX / innerWidth) * 2 - 1;
       mouse.y = 1 - (e.clientY / innerHeight) * 2;
       mouse.on = 1;
@@ -323,13 +348,15 @@ function buildField() {
     const from = scenes[i];
     const to = scenes[i + 1];
     const small = innerWidth <= 800;
-    const a = from[small ? "small" : "big"];
-    const b = to[small ? "small" : "big"];
+    const a = spot(from, small);
+    const b = spot(to, small);
+    // On phones a shape never crosses the text: it dissolves and gathers in its next gap.
+    const jump = small && i > 0 && a[1] !== b[1];
+    const go = jump ? Math.round(soft) : soft;
     const place = [
-      mix(a[0], b[0], soft) * (1 - intro.centre),
-      mix(a[1], b[1], soft) * (1 - intro.centre),
-      // squarer windows leave less room beside the text
-      mix(a[2], b[2], soft) * (small ? 1 : Math.min(1, innerWidth / innerHeight / 1.6)),
+      mix(a[0], b[0], go) * (1 - intro.centre),
+      mix(a[1], b[1], go) * (1 - intro.centre),
+      mix(a[2], b[2], go),
     ];
 
     cursor.x = mix(cursor.x, mouse.x, follow(10));
@@ -362,8 +389,7 @@ function buildField() {
       to: to.shape,
       mixer,
       place,
-      // on phones the grains cross the text on their way, so they dim
-      light: mix(from.light, to.light, soft) * (small ? 1 - 0.7 * Math.sin(Math.PI * soft) : 1),
+      light: mix(from.light, to.light, soft) * (jump ? Math.abs(1 - 2 * soft) ** 1.5 : 1),
       time,
       // the reader line runs down the fingerprint; 2 keeps it off
       scan: pos > 3.6 && pos < 4.5 && signing > 0 ? 0.72 - signing * 1.44 : 2,
