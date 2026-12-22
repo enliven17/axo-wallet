@@ -376,7 +376,7 @@ function buildField() {
     // The text on the phone gets the same camera as the grains around it.
     const unit = (place[2] * canvas.clientHeight) / 2;
     const shown = clamp(Math.min(pos - 1.6, 5.3 - pos) * 4);
-    stage.style.visibility = shown ? "" : "hidden";
+    stage.style.visibility = shown ? "visible" : "hidden";
     if (shown) {
       const x = ((place[0] + 1) / 2) * canvas.clientWidth;
       const y = ((1 - place[1]) / 2) * canvas.clientHeight;

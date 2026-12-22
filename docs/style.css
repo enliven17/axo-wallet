@@ -185,7 +185,8 @@ main {
 }
 /* hidden until the intro reveals them */
 .motion header,
-.motion .lead {
+.motion .lead,
+.motion .stage {
   visibility: hidden;
 }
 .mask {
