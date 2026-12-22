@@ -74,9 +74,6 @@
     ["#get a.button", "apk_download_click", "footer"],
     ["nav .github", "repository_click", "navigation"],
     ['footer a[href$="/releases"]', "releases_click", "footer"],
-    ['.steps a[href="#connect"]', "tour_select", "connect"],
-    ['.steps a[href="#review"]', "tour_select", "review"],
-    ['.steps a[href="#verify"]', "tour_select", "verify"],
   ]) {
     document
       .querySelector(selector)

@@ -48,13 +48,8 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="vendor/lenis.css" />
     <link rel="stylesheet" href="style.css" />
-    <script defer src="vendor/gsap.min.js"></script>
-    <script defer src="vendor/ScrollTrigger.min.js"></script>
-    <script defer src="vendor/lenis.min.js"></script>
     <script type="module" src="particles.js"></script>
-    <script defer src="motion.js"></script>
     <meta
       name="stellarcope-verify"
       content="fb24463011b135b091baa655cf0e1d0e4f3d28918b94949d"
@@ -66,26 +61,13 @@
       data-site="axo-wallet_web"
     ></script>
   </head>
-  <body id="top" class="static">
-    <div class="splash" aria-hidden="true">
-      <div class="brand"><img src="axo.svg" alt="" />axo</div>
-    </div>
-    <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
-      <symbol id="download" viewBox="0 0 24 24">
-        <path d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5" />
-      </symbol>
-      <symbol id="shield" viewBox="0 0 24 24">
-        <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6" />
-      </symbol>
-    </svg>
-    <header>
-      <nav class="wrap">
-        <a class="brand" href="#top"><img src="axo.svg" alt="" />axo</a>
-        <div class="links">
-          <a href="#tour">How it works</a><a href="#get">Download</a>
-        </div>
-        <a class="github" href="https://github.com/enliven17/axo-wallet"
-          >GitHub <span>↗</span></a
+  <body id="top">
+    <header class="wrap">
+      <a class="brand" href="#top"><img src="axo.svg" alt="" />axo</a>
+      <nav aria-label="Page">
+        <a href="#tour">How it works</a
+        ><a class="github" href="https://github.com/enliven17/axo-wallet"
+          >GitHub</a
         >
       </nav>
     </header>
@@ -93,172 +75,97 @@
       <section class="hero">
         <div class="art"><canvas aria-hidden="true"></canvas></div>
         <div class="wrap lead">
-          <div class="intro">
-            <div class="network">
-              <img src="stellar.svg" alt="Stellar" /> Testnet
-            </div>
-            <h1>
-              <span>Your AI drafts.</span><span class="blue">You sign it.</span>
-            </h1>
-            <p>
-              Axo turns a sentence into a Stellar payment, shows the full
-              address, and waits for your fingerprint. A post-quantum signature
-              protects the vault.
-            </p>
-            <div class="cta">
-              <a
-                class="button"
-                href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
-                ><svg><use href="#download" /></svg>Download APK</a
-              ><small>Android 10+<br />Testnet preview</small>
-            <figure class="qr">
-              <img src="apk-qr.svg" width="96" height="96" alt="QR code for the Axo Wallet APK" />
-              <figcaption>Scan with your Android phone</figcaption>
-            </figure>
-            </div>
-            <small class="note">
-              Free. Payments to saved contacts work without an AI subscription.
-              Questions use your own ChatGPT or Claude subscription. Runs on
-              Stellar Testnet with test XLM, no real money.
-            </small>
+          <div>
+            <h1>Your AI drafts.<br /><span>You sign it.</span></h1>
+            <p>A Stellar wallet you can talk to. Nothing is sent until you sign.</p>
+            <a
+              class="button"
+              href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+              >Download for Android</a
+            >
+            <small>Testnet preview, no real money</small>
           </div>
-          <div class="device">
-            <div class="phone">
-              <i class="key"></i><i class="camera"></i
-              ><img
-                src="wallet.png"
-                alt="Axo Wallet on Android with a 100 XLM test balance"
-              />
-            </div>
+          <div class="phone">
+            <img
+              src="wallet.png"
+              width="720"
+              height="1600"
+              alt="Axo Wallet on Android with a 100 XLM test balance"
+            />
           </div>
-          <a class="explore" href="#tour"><span>↓</span> Scroll to explore</a>
         </div>
       </section>
       <section id="tour" class="wrap">
-        <div class="stage">
-          <div class="story">
-            <h2>How it works</h2>
-            <div class="steps">
-              <article id="connect">
-                <a href="#connect"
-                  ><svg viewBox="0 0 24 24">
-                    <path
-                      d="M21 11a9 9 0 0 1-13 8l-5 2 1.6-5A9 9 0 1 1 21 11Z"
-                    /></svg
-                  >Ask Axo</a
-                >
-                <div>
-                  <p>
-                    Save a contact and ask Axo to send XLM by name. Your phone
-                    looks up the address locally, with no AI subscription needed.
-                  </p>
-                </div>
-              </article>
-              <article id="review">
-                <a href="#review"
-                  ><svg viewBox="0 0 24 24">
-                    <path d="M4 7h15l-4-4M20 17H5l4 4" /></svg
-                  ><span>Review<span> the transfer</span></span></a
-                >
-                <div>
-                  <p>
-                    Check the amount and the full Stellar address on your phone.
-                    You can edit the draft or close it without sending anything.
-                  </p>
-                </div>
-              </article>
-              <article id="verify">
-                <a href="#verify"
-                  ><svg><use href="#shield" /></svg
-                  ><span>Sign<span> on your phone</span></span></a
-                >
-                <div>
-                  <p>
-                    Stellar verifies your ML-DSA-44 signature. If you enabled a
-                    payment passkey at setup, the vault requires both signatures.
-                  </p>
-                </div>
-              </article>
+        <h2>How it works</h2>
+        <ol>
+          <li>
+            <div class="show" aria-hidden="true">
+              <div class="bubble">Send 5 XLM to Alex</div>
             </div>
-          </div>
-          <div class="visual">
-            <div class="glow"></div>
-            <div class="demoPhone">
-              <div class="demoHead">
-                <img src="axo.svg" alt="" />axo
-                <small class="network"
-                  ><img src="stellar.svg" alt="Stellar" /> Testnet</small
-                >
-              </div>
-              <div class="panes">
-                <div class="panel chat">
-                  <img src="axo.svg" alt="" /><b>Ask Axo</b>
-                  <div class="bubble">Send 5 XLM to Alex.</div>
-                  <div class="reply">
-                    Alex is saved in Contacts. Check the address before signing.
-                  </div>
-                  <div class="reply">Alex, CAJ2UE…RSQEE</div>
-                  <small>Review payment <span>↗</span></small>
-                </div>
-                <div class="panel review">
-                  <b>Review transfer</b>
-                  <div class="amount">5.00 <span>XLM</span></div>
-                  <div class="detail">
-                    Recipient <strong>CAJ2UE…RSQEE</strong>
-                  </div>
-                  <div class="detail">
-                    Network <strong>Stellar Testnet</strong>
-                  </div>
-                  <div class="sign">Sign &amp; send</div>
-                </div>
-                <div class="panel verified">
-                  <svg><use href="#shield" /></svg><b>Transfer sent</b
-                  ><small>5 XLM to CAJ2UE…RSQEE</small>
-                  <div class="detail">Signature<strong>ML-DSA-44</strong></div>
-                </div>
+            <h3>Ask</h3>
+            <p>Say who to pay and how much.</p>
+          </li>
+          <li>
+            <div class="show" aria-hidden="true">
+              <div class="draft">
+                <b>5 XLM</b>To Alex
+                <code>GCE7FELNGOE4ZKZW362IE7NTBWARWUCYLC3A5WL23I7M7VV6BREFKZVU</code>
               </div>
             </div>
-            <small class="caption">Example payment on Stellar Testnet</small>
-          </div>
-        </div>
+            <h3>Check</h3>
+            <p>See the amount and the full address.</p>
+          </li>
+          <li>
+            <div class="show" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6" />
+              </svg>
+            </div>
+            <h3>Sign</h3>
+            <p>Approve it with a post-quantum signature.</p>
+          </li>
+        </ol>
       </section>
-      <section id="get">
-        <img src="axo.svg" alt="" />
-        <h2>Try <span class="blue">Axo Wallet.</span></h2>
-        <p>Android 10+, Stellar Testnet, v0.5.2</p>
-        <a
-          class="button"
-          href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
-          ><svg><use href="#download" /></svg>Download APK</a
-        >
-        <figure class="qr">
-          <img src="apk-qr.svg" width="96" height="96" alt="QR code for the Axo Wallet APK" />
-          <figcaption>Scan with your Android phone</figcaption>
-        </figure>
-        <small
-          >Debug-signed preview. Test funds only. Back up your wallet before uninstalling.</small
-        >
+      <section id="get" class="wrap">
+        <div>
+          <h2>Try it with test funds</h2>
+          <a
+            class="button"
+            href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+            >Download for Android</a
+          >
+          <small
+            >Free, Android 10+. Paying saved contacts needs no AI subscription.
+            Questions use your own ChatGPT or Claude. This is a debug-signed
+            preview, so back up your wallet before uninstalling.</small
+          >
+        </div>
+        <img
+          class="qr"
+          src="apk-qr.svg"
+          width="168"
+          height="168"
+          alt="QR code for the Axo Wallet APK"
+        />
       </section>
     </main>
     <footer class="wrap">
-      <a href="#top" class="brand"><img src="axo.svg" alt="" />axo</a
-      ><a href="https://github.com/enliven17/axo-wallet/releases">Releases ↗</a
-      ><button id="privacy-settings">Privacy</button
-      ><a href="#top">Back to top ↑</a>
+      <a href="https://github.com/enliven17/axo-wallet/releases">Releases</a
+      ><button id="privacy-settings">Privacy</button>
     </footer>
     <div id="analytics-choice" hidden>
       Allow optional website analytics?<button>Review</button
       ><button>Keep off</button>
     </div>
-    <dialog id="privacy" aria-labelledby="privacy-title" data-lenis-prevent>
+    <dialog id="privacy" aria-labelledby="privacy-title">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h3 id="privacy-title">Website analytics</h3>
       <output></output>
       <div class="policy">
         <p>
           We use Stellarcope to understand how visitors use this website and to
-          improve its content and usability. We count page views, tour
-          selections, GitHub links and APK download clicks. A click does not
+          improve its content and usability. We count page views, GitHub
+          links and APK download clicks. A click does not
           confirm installation.
         </p>
         <p>
