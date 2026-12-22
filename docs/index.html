@@ -58,6 +58,7 @@
     <script defer src="vendor/ScrollTrigger.min.js"></script>
     <script defer src="vendor/lenis.min.js"></script>
     <script type="module" src="particles.js"></script>
+    <script defer src="field.js"></script>
     <script
       defer
       src="motion.js"
@@ -75,125 +76,98 @@
     ></script>
   </head>
   <body id="top">
-    <div class="splash" aria-hidden="true">
-      <div class="ground"></div>
-      <svg viewBox="0 0 100 100">
-        <defs>
-          <radialGradient id="g1" cx=".5" cy=".15" r=".9">
-            <stop stop-color="white" />
-            <stop offset=".42" stop-color="#6cefff" />
-            <stop offset=".82" stop-color="#09bfff" />
-            <stop offset="1" stop-color="#006aff" />
-          </radialGradient>
-        </defs>
-        <path
-          fill="url(#g1)"
-          d="M9 68Q0 48 22 35L15 15Q14 8 24 12L45 24H55L76 12Q86 8 85 15L78 35Q100 48 91 68Q83 88 50 84Q17 88 9 68"
-        />
-        <g class="eyes" fill="#041123">
-          <ellipse cx="35" cy="55" rx="5" ry="11" />
-          <ellipse cx="65" cy="55" rx="5" ry="11" />
-        </g>
-      </svg>
-    </div>
-    <header class="wrap">
-      <a class="brand" href="#top"><img src="axo.svg" alt="" />axo</a>
-      <nav aria-label="Page">
-        <a href="#tour">How it works</a
-        ><a class="github" href="https://github.com/enliven17/axo-wallet"
-          >GitHub</a
-        >
-      </nav>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#top"><img src="axo.svg" alt="" />axo</a>
+        <nav aria-label="Page">
+          <a href="#tour">How it works</a
+          ><a class="github" href="https://github.com/enliven17/axo-wallet"
+            >GitHub</a
+          ><a
+            class="button quick"
+            href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+            >Download</a
+          >
+        </nav>
+      </div>
     </header>
     <main>
-      <div class="flow">
+      <section class="hero">
         <div class="art"><canvas aria-hidden="true"></canvas></div>
-        <section class="hero wrap">
-          <div class="intro">
-            <h1>Your AI drafts.<br /><span>You sign it.</span></h1>
-            <p>
-              A Stellar wallet you can talk to. Nothing is sent until you sign.
-            </p>
-            <a class="button" href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk">Download for Android</a>
-            <small>Testnet preview, no real money</small>
+        <div class="wrap lead">
+          <h1 data-split>Your AI drafts.<br /><span>You sign it.</span></h1>
+          <p data-rise>
+            A Stellar wallet you can talk to. Nothing is sent until you sign.
+          </p>
+          <div class="cta" data-rise>
+            <a
+              class="button"
+              href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+              >Download for Android</a
+            >
+            <small>Testnet preview, <br />no real money</small>
           </div>
-          <div class="device">
-            <div class="phone">
-              <div class="screen">
-                <img
-                  src="wallet.png"
-                  width="720"
-                  height="1600"
-                  alt="Axo Wallet on Android with a 100 XLM test balance"
-                />
-              </div>
+          <img class="still" src="axo.svg" alt="" />
+        </div>
+      </section>
+      <section id="tour">
+        <i class="stop" id="check"></i><i class="stop" id="sign"></i>
+        <div class="pin wrap">
+          <div class="words">
+            <div class="word">
+              <h2>Ask</h2>
+              <p>Say who to pay and how much.</p>
+            </div>
+            <div class="word">
+              <h2>Check</h2>
+              <p>Read the amount and the full address.</p>
+            </div>
+            <div class="word">
+              <h2>Sign</h2>
+              <p>Approve it on your phone.</p>
+            </div>
+            <div class="word">
+              <h2>Sent</h2>
+              <p>Alex has 5 XLM.</p>
             </div>
           </div>
-        </section>
-        <section id="tour">
-          <i class="stop" id="check"></i><i class="stop" id="sign"></i>
-          <div class="pin wrap">
-            <div class="words">
-              <div class="word">
-                <h2>Ask</h2>
-                <p>Say who to pay and how much.</p>
-              </div>
-              <div class="word">
-                <h2>Check</h2>
-                <p>Read the amount and the full address.</p>
-              </div>
-              <div class="word">
-                <h2>Sign</h2>
-                <p>Approve it on your phone. Then it goes.</p>
-              </div>
+          <div class="stage" aria-hidden="true">
+            <div class="typed">Send 5 XLM to Alex</div>
+            <div class="draft">
+              To Alex
+              <code>GCE7FELNGOE4ZKZW362IE7NTBWARWUCYLC3A5WL23I7M7VV6BREFKZVU</code>
             </div>
-            <div class="device">
-              <div class="ring"></div>
-              <div class="phone">
-                <div class="screen">
-              <div class="chat" aria-hidden="true">
-                <div class="bar"><img src="axo.svg" alt="" />Axo</div>
-                <div class="log">
-                  <div class="bubble">Send 5 XLM to Alex</div>
-                  <div class="reply">Here is the payment I drafted.</div>
-                  <div class="card">
-                    <div class="face">
-                      <span class="before">Payment draft</span
-                      ><span class="after">Sent</span><b>5 XLM</b>To Alex
-                    </div>
-                    <code
-                      >GCE7FELNGOE4ZKZW362IE7NTBWARWUCYLC3A5WL23I7M7VV6BREFKZVU</code
-                    >
-                    <div class="approve">
-                      <i class="fill"></i
-                      ><span class="before">Sign and send</span
-                      ><span class="after">Signed</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="composer">
-                  <span class="typed"></span><em>Ask or draft a payment</em
-                  ><b>↑</b>
-                </div>
-              </div>
-                </div>
-              </div>
-            </div>
-            <nav class="steps" aria-label="Payment steps">
-              <a href="#tour">Ask</a><a href="#check">Check</a
-              ><a href="#sign">Sign</a>
-            </nav>
           </div>
-        </section>
-      </div>
+          <nav class="steps" aria-label="Payment steps">
+            <a href="#tour">Ask</a><a href="#check">Check</a
+            ><a href="#sign">Sign</a>
+          </nav>
+        </div>
+      </section>
+      <section id="talk">
+        <h2 class="wrap" data-split>Just say it</h2>
+        <ul>
+          <li>Send 5 XLM to Alex</li>
+          <li>How does my vault work?</li>
+          <li>Send 20 XLM to Maya</li>
+          <li>What is a passkey?</li>
+          <li>Send 3 XLM to Deniz</li>
+          <li>How do I back up my wallet?</li>
+        </ul>
+        <ul>
+          <li>What is Stellar?</li>
+          <li>Send 12 XLM to Noah</li>
+          <li>Who pays the network fee?</li>
+          <li>Send 1 XLM to Alex</li>
+          <li>What is a post-quantum signature?</li>
+          <li>Send 8 XLM to Maya</li>
+        </ul>
+      </section>
       <section id="proof">
-        <div class="pin">
-          <canvas aria-hidden="true"></canvas>
-          <div class="wrap">
-            <h2>Made to resist quantum computers</h2>
-            <div class="count" aria-hidden="true">
-              <b id="count">2,420</b> bytes
-            </div>
+        <div class="pin wrap">
+          <div>
+            <h2 data-split>Made to resist quantum computers</h2>
             <p>
               The usual Stellar signature has 64 bytes. Your vault checks one
               with 2,420.
@@ -201,104 +175,85 @@
           </div>
         </div>
       </section>
-      <section id="more" class="wrap">
-        <h2>And the everyday things</h2>
-        <ul>
-          <li>
-            <img
-              src="screen-contacts.webp"
-              width="540"
-              height="1200"
-              loading="lazy"
-              alt="Contacts screen with four saved people"
-            />
-            <h3>Pay people by name</h3>
-          </li>
-          <li>
-            <img
-              src="screen-receive.webp"
-              width="540"
-              height="1200"
-              loading="lazy"
-              alt="Receive screen with a QR code"
-            />
-            <h3>Get paid with a code</h3>
-          </li>
-          <li>
-            <img
-              src="screen-ai.webp"
-              width="540"
-              height="1200"
-              loading="lazy"
-              alt="Ask Axo screen with the assistant setting"
-            />
-            <h3>Use your ChatGPT or Claude</h3>
-          </li>
-          <li>
-            <img
-              src="screen-security.webp"
-              width="540"
-              height="1200"
-              loading="lazy"
-              alt="Vault security screen with passkey unlock"
-            />
-            <h3>Lock it with a passkey</h3>
-          </li>
-          <li>
-            <img
-              src="screen-activity.webp"
-              width="540"
-              height="1200"
-              loading="lazy"
-              alt="Activity screen with a sent payment and a deposit"
-            />
-            <h3>See every payment</h3>
-          </li>
-        </ul>
+      <section id="more">
+        <div class="pin wrap">
+          <h2 data-split>And the everyday things</h2>
+          <ul>
+            <li>
+              <img
+                src="screen-contacts.webp"
+                width="540"
+                height="1200"
+                loading="lazy"
+                alt="Contacts screen with four saved people"
+              />
+              <h3>Pay people by name</h3>
+            </li>
+            <li>
+              <img
+                src="screen-receive.webp"
+                width="540"
+                height="1200"
+                loading="lazy"
+                alt="Receive screen with a QR code"
+              />
+              <h3>Get paid with a code</h3>
+            </li>
+            <li>
+              <img
+                src="screen-ai.webp"
+                width="540"
+                height="1200"
+                loading="lazy"
+                alt="Ask Axo screen with the assistant setting"
+              />
+              <h3>Use your ChatGPT or Claude</h3>
+            </li>
+            <li>
+              <img
+                src="screen-security.webp"
+                width="540"
+                height="1200"
+                loading="lazy"
+                alt="Vault security screen with passkey unlock"
+              />
+              <h3>Lock it with a passkey</h3>
+            </li>
+            <li>
+              <img
+                src="screen-activity.webp"
+                width="540"
+                height="1200"
+                loading="lazy"
+                alt="Activity screen with a sent payment and a deposit"
+              />
+              <h3>See every payment</h3>
+            </li>
+          </ul>
+        </div>
       </section>
       <section id="get" class="wrap">
-        <div class="peek" aria-hidden="true">
-          <svg id="mascot" viewBox="0 0 100 100">
-            <defs>
-              <radialGradient id="g2" cx=".5" cy=".15" r=".9">
-                <stop stop-color="white" />
-                <stop offset=".42" stop-color="#6cefff" />
-                <stop offset=".82" stop-color="#09bfff" />
-                <stop offset="1" stop-color="#006aff" />
-              </radialGradient>
-            </defs>
-            <path
-              fill="url(#g2)"
-              d="M9 68Q0 48 22 35L15 15Q14 8 24 12L45 24H55L76 12Q86 8 85 15L78 35Q100 48 91 68Q83 88 50 84Q17 88 9 68"
-            />
-            <g class="eyes" fill="#041123">
-              <ellipse cx="35" cy="55" rx="5" ry="11" />
-              <ellipse cx="65" cy="55" rx="5" ry="11" />
-            </g>
-          </svg>
-        </div>
-        <div class="offer">
-          <div>
-            <h2>Try it with test funds</h2>
-            <a
-              class="button"
-              href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
-              >Download for Android</a
-            >
-            <small
-              >Free, Android 10+. Paying saved contacts needs no AI
-              subscription. This is a debug-signed preview, so back up your
-              wallet before uninstalling.</small
-            >
-          </div>
+        <img class="still" src="axo.svg" alt="" />
+        <h2 data-split>Try it with test funds</h2>
+        <div class="cta">
+          <a
+            class="button"
+            href="https://github.com/enliven17/axo-wallet/releases/latest/download/axo-wallet.apk"
+            >Download for Android</a
+          >
           <img
             class="qr"
             src="apk-qr.svg"
-            width="168"
-            height="168"
+            width="96"
+            height="96"
             alt="QR code for the Axo Wallet APK"
           />
         </div>
+        <small
+          >Free, Android 10+. Paying saved contacts needs no AI subscription.
+          This is a debug-signed preview, so back up your wallet before
+          uninstalling.</small
+        >
       </section>
     </main>
     <footer class="wrap">

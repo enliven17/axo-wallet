@@ -50,16 +50,30 @@ a {
   width: min(1240px, 100% - 48px);
   margin-inline: auto;
 }
-header,
+header > div,
 nav,
 footer {
   display: flex;
   align-items: center;
 }
 header {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto;
-  z-index: 1;
+  z-index: 5;
+}
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -28px;
+  background: linear-gradient(#050608 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+header.past::before {
+  opacity: 1;
+}
+header > div {
+  position: relative;
   height: 92px;
   justify-content: space-between;
 }
@@ -67,6 +81,25 @@ nav,
 footer {
   gap: 28px;
   color: #aab2c1;
+}
+.quick {
+  color: #050608;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -10px;
+  transition:
+    opacity 0.3s,
+    translate 0.3s,
+    visibility 0.3s,
+    scale 160ms ease-out;
+}
+nav .quick {
+  padding: 10px 18px;
+}
+.past .quick {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
 }
 nav a,
 footer a {
@@ -99,7 +132,7 @@ h2 {
 h1 {
   font-size: clamp(2.9rem, 6.8vw, 6.4rem);
 }
-h1 span {
+h1 > span:not(.mask) {
   color: #74dcff;
 }
 h2 {
@@ -120,6 +153,7 @@ small {
 }
 .button {
   display: inline-block;
+  white-space: nowrap;
   padding: 15px 26px;
   border-radius: 14px;
   background: #fafbff;
@@ -131,272 +165,181 @@ small {
   scale: 0.97;
 }
 /* The .motion class is set in the head. Without it every section lays out statically. */
-.splash {
-  display: none;
-}
-.motion .splash {
-  display: grid;
-  place-items: center;
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
-  /* never leave the page covered if the script fails */
-  animation: gone 0s 5s forwards;
-}
-@keyframes gone {
-  to {
-    visibility: hidden;
-  }
-}
-.ground {
-  position: absolute;
-  inset: 0;
-  background: #050608;
-}
-.splash svg {
-  position: relative;
-  width: 132px;
-}
 main {
   overflow-x: clip;
 }
-.flow {
-  position: relative;
-  isolation: isolate;
+#field {
+  display: none;
 }
-/* the ribbon stays behind the hero and the payment scene */
+.motion #field {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100lvh;
+  pointer-events: none;
+}
+.motion .still {
+  display: none;
+}
+/* hidden until the intro reveals them */
+.motion header,
+.motion .lead {
+  visibility: hidden;
+}
+.mask {
+  display: inline-block;
+  overflow: hidden;
+  /* room for descenders and tight tracking inside the mask */
+  margin: -0.18em -0.08em;
+  padding: 0.18em 0.08em;
+  vertical-align: bottom;
+}
+.rise {
+  display: inline-block;
+  transform-origin: 0 100%;
+  will-change: transform;
+}
+.lead,
+.pin,
+#talk,
+#get,
+footer {
+  position: relative;
+  z-index: 1;
+}
+.hero {
+  position: relative;
+}
 .art {
   position: absolute;
   inset: 0;
   z-index: -1;
 }
-canvas {
+.art canvas {
   display: block;
   width: 100%;
   height: 100%;
-}
-.art canvas {
-  position: sticky;
-  top: 0;
-  height: 100svh;
+  opacity: 0.2;
   mask-image:
     linear-gradient(95deg, transparent 13%, #0002 35%, black 54%),
-    linear-gradient(black 70%, transparent);
+    linear-gradient(black 60%, transparent);
   mask-composite: intersect;
 }
-/* the static page has text over the full width, so the ribbon ends with the hero */
-html:not(.motion) .art {
-  bottom: auto;
-  height: 100svh;
+.lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: max(600px, 100svh);
+  padding-block: 110px clamp(36px, 7svh, 72px);
 }
-.hero,
-#tour .pin {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
+.lead p {
+  max-width: 24em;
+  margin: 26px 0 34px;
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+}
+.cta {
+  display: flex;
   align-items: center;
-  gap: 48px;
-  min-height: max(560px, 100svh);
-  padding-block: 92px 32px;
+  gap: 22px;
+}
+.still {
+  width: min(38vw, 460px);
+}
+.hero .still {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
 }
 .motion #tour {
   position: relative;
-  height: 480svh;
+  height: 640svh;
 }
-.motion #tour .pin,
-.motion #proof .pin {
+.motion #proof {
+  height: 320svh;
+}
+.motion #more {
+  height: 420svh;
+}
+.motion .pin {
   position: sticky;
   top: 0;
   height: 100svh;
-  min-height: 0;
 }
 .stop {
   position: absolute;
 }
-/* 380svh of travel: each stop is where that step has just settled */
+/* 540svh of travel: each stop is where that step has just settled */
 .motion #check {
-  top: 159svh;
+  top: 194svh;
 }
 .motion #sign {
-  top: 270svh;
+  top: 356svh;
+}
+#tour .pin,
+#proof .pin {
+  display: grid;
+  align-items: center;
 }
 .words {
   display: grid;
-  gap: 48px;
+  gap: 40px;
 }
 .motion .word {
   grid-area: 1 / 1;
-  align-self: center;
 }
 .motion .word:not(:first-child) {
   visibility: hidden;
 }
-.intro p,
-.word p {
-  max-width: 24em;
-  margin-top: 20px;
-  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
-}
 .word h2 {
-  font-size: clamp(3.4rem, 9vw, 8.5rem);
+  font-size: clamp(5rem, 15vw, 15rem);
+  line-height: 0.95;
+  letter-spacing: -0.07em;
 }
-.intro .button {
-  margin: 36px 0 16px;
+.word p {
+  margin-top: clamp(30px, 4.6vw, 66px);
+  font-size: clamp(1.15rem, 1.7vw, 1.6rem);
 }
-.device {
-  position: relative;
-  justify-self: center;
-  height: min(76svh, 740px);
-  aspect-ratio: 9 / 19.4;
-  perspective: 1200px;
-}
-.hero .device {
-  height: min(80svh, 800px);
-}
-.phone {
-  height: 100%;
-  padding: 8px;
-  border-radius: 44px;
-  background: #1b2029;
-}
-.screen {
-  position: relative;
-  height: 100%;
-  overflow: hidden;
-  border-radius: 36px;
-  background: #050608;
-  container-type: inline-size;
-}
-.screen > img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.ring {
+/* sits on the shape the light draws: 0.4 of the way from the centre to the edge */
+.motion .stage > * {
   position: absolute;
-  inset: 50% auto auto 50%;
-  width: 100%;
-  aspect-ratio: 1;
-  margin: -50% 0 0 -50%;
-  border-radius: 50%;
-  border: 2px solid #74dcff;
-  opacity: 0;
+  left: calc(50% + 20vw);
+  top: 50%;
+  width: min(36vw, 50svh);
+  translate: -50% -50%;
+  text-align: center;
 }
-.chat {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 12cqw 5cqw 5cqw;
-  background: #050608;
-  font-size: 4.6cqw;
-}
-.bar {
-  display: flex;
-  align-items: center;
-  gap: 2cqw;
-  font-size: 7cqw;
-  font-weight: 700;
-}
-.bar img {
-  width: 11cqw;
-}
-.log {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 5cqw;
-  padding-top: 8cqw;
-}
-.bubble {
-  align-self: flex-end;
-  padding: 3cqw 5cqw;
-  border-radius: 6cqw 6cqw 1.5cqw;
-  background: #12406d;
-}
-.card {
-  padding: 2.5cqw;
-  border-radius: 8cqw;
-  background: #11141b;
-}
-.face {
-  padding: 6cqw;
-  border-radius: 6cqw;
-  background:
-    linear-gradient(90deg, #0b1a35 30%, transparent 70%),
-    #0b1a35 url(card.webp) right / auto 100% no-repeat;
-  color: #c9d3e4;
-}
-.face b {
-  display: block;
-  color: #fafbff;
-  font-size: 11cqw;
+.motion .stage .typed {
+  margin-top: -2.6svh;
+  font-size: clamp(1.3rem, 2.1vw, 2.2rem);
   font-weight: 600;
-  letter-spacing: -0.05em;
 }
-.card .after,
-.sent .before {
-  display: none;
+.motion .stage .draft {
+  left: calc(50% + 23vw);
+  top: 63%;
+  width: min(34vw, 460px);
 }
-.sent .after {
-  display: inline;
+.draft {
+  color: #aab2c1;
+  font-size: 1.3rem;
 }
-.card code {
+.draft code {
   display: block;
-  padding: 5cqw 3cqw;
-  color: #5d6675;
-  font-size: 4.1cqw;
-  line-height: 1.6;
-  letter-spacing: 0;
+  margin-top: 14px;
+  font-size: clamp(0.95rem, 1.25vw, 1.2rem);
+  line-height: 1.7;
+  letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
-.card code span {
-  transition: color 0.2s;
+.draft code span {
+  color: #3f4857;
+  transition: color 0.25s;
 }
-.card code .lit {
+.draft code .lit {
   color: #a5eaff;
-}
-.approve {
-  position: relative;
-  overflow: hidden;
-  padding: 4cqw;
-  border-radius: 5cqw;
-  background: #2b6a83;
-  color: #041123;
-  text-align: center;
-  font-weight: 700;
-}
-.fill {
-  position: absolute;
-  inset: 0;
-  background: #74dcff;
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.approve span {
-  position: relative;
-}
-.composer {
-  display: flex;
-  align-items: center;
-  padding: 3cqw 3cqw 3cqw 5cqw;
-  border-radius: 6cqw;
-  background: #161b24;
-}
-.composer em {
-  color: #7d8796;
-  font-style: normal;
-}
-.composer b {
-  margin-left: auto;
-  width: 11cqw;
-  line-height: 11cqw;
-  border-radius: 4cqw;
-  background: #74dcff;
-  color: #041123;
-  text-align: center;
 }
 .steps {
   display: none;
@@ -413,51 +356,100 @@ html:not(.motion) .art {
 .steps .now {
   color: #74dcff;
 }
-.motion #proof {
-  height: 320svh;
+#talk {
+  padding-block: clamp(120px, 24svh, 240px);
 }
-#proof .pin {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  align-items: center;
-  min-height: min(720px, 100svh);
+#talk h2,
+#proof h2,
+#more h2,
+#get h2 {
+  font-size: clamp(2.6rem, 6.4vw, 6.4rem);
 }
-#proof canvas {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  mask-image: linear-gradient(90deg, #0003 38%, #000 52%);
+#talk ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#talk h2 + ul {
+  margin-top: 56px;
+}
+.motion #talk ul {
+  flex-wrap: nowrap;
+  width: max-content;
+  gap: 0;
+}
+#talk li {
+  flex: none;
+  padding: 18px 30px;
+  border-radius: 34px 34px 8px;
+  background: #12406dcc;
+  font-size: clamp(1.1rem, 2vw, 1.9rem);
+  letter-spacing: -0.03em;
+}
+.motion #talk li {
+  margin-right: 14px;
+}
+#talk ul:last-child li {
+  border-radius: 34px 34px 34px 8px;
+  background: #161b24e6;
 }
 #proof h2 {
-  max-width: 9em;
+  max-width: 7.4em;
 }
 #proof p {
   max-width: 22em;
+  margin-top: 28px;
+  font-size: clamp(1.1rem, 1.5vw, 1.35rem);
 }
-.count {
-  margin: 36px 0 12px;
-  color: #74dcff;
-  font-size: 1.5rem;
+html:not(.motion) :is(#tour, #proof, #more) {
+  padding-block: 80px;
 }
-.count b {
-  font-size: clamp(3.6rem, 8vw, 7rem);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
+html:not(.motion) header {
+  position: absolute;
 }
-#more {
-  padding-block: clamp(90px, 16vh, 170px) 60px;
+html:not(.motion) .stage {
+  display: none;
+}
+html:not(.motion) #talk ul {
+  padding-inline: 24px;
+}
+#more .pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  text-align: center;
+}
+#more h2 {
+  font-size: clamp(2.1rem, 4.4vw, 4.2rem);
 }
 #more ul {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 20px;
-  margin: 64px 0 0;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 24px;
+  width: 100%;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+.motion #more ul {
+  display: block;
+  position: relative;
+  height: min(66svh, 660px);
+  transform-style: preserve-3d;
+  perspective: 1500px;
+}
+.motion #more li {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: calc(100% - 52px);
+  aspect-ratio: 9 / 20;
+  margin-left: calc((min(66svh, 660px) - 52px) * -9 / 40);
 }
 #more img {
   display: block;
@@ -466,129 +458,94 @@ html:not(.motion) .art {
   border: 6px solid #1b2029;
   border-radius: 34px;
 }
+.motion #more img {
+  height: 100%;
+}
 #more h3 {
-  margin-top: 18px;
-  font-size: 1.1rem;
-  line-height: 1.3;
-  text-align: center;
-  text-wrap: balance;
+  margin: 18px -40px 0;
+  font-size: 1.35rem;
+  white-space: nowrap;
 }
 #get {
-  padding-top: 90px;
-}
-.peek {
-  width: 190px;
-  height: 118px;
-  margin-inline: auto;
-  overflow: hidden;
-}
-#mascot {
-  display: block;
-  width: 100%;
-}
-.offer {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 48px;
-  padding: clamp(32px, 6vw, 80px);
-  border-radius: 28px;
-  background: #11141b;
+  gap: 30px;
+  padding-block: 40px 60px;
+  text-align: center;
 }
-.offer .button {
-  margin: 28px 0 20px;
+.motion #get {
+  justify-content: flex-end;
+  min-height: 108svh;
 }
-.offer small {
-  max-width: 34em;
+#get small {
+  max-width: 36em;
 }
 .qr {
-  flex: none;
-  border-radius: 16px;
+  display: block;
+  border-radius: 12px;
 }
 footer {
-  justify-content: flex-end;
-  padding-block: 32px;
+  justify-content: center;
+  padding-block: 20px 32px;
 }
 @media (max-width: 800px) {
-  .art {
-    padding-top: 36svh;
-  }
   .art canvas {
-    top: 36svh;
-    height: 64svh;
-    mask-image: linear-gradient(transparent, black 23%, black 70%, transparent);
+    mask-image: linear-gradient(transparent, black 30%, black 60%, transparent);
+    mask-composite: add;
   }
-  .hero {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    padding-block: 108px 72px;
+  .lead p {
+    margin: 16px 0 24px;
   }
-  .hero .device {
-    height: auto;
-    width: min(66vw, 300px);
+  .lead .cta {
+    flex-wrap: wrap;
+    gap: 14px;
   }
-  .intro p,
-  .word p {
-    margin-top: 12px;
-  }
-  .intro .button {
-    margin: 24px 0 12px;
-  }
-  #tour .pin {
-    grid-template-columns: 1fr;
-    align-items: start;
-    padding-top: 72px;
-  }
-  .motion .word {
-    align-self: start;
-  }
-  #tour .device {
-    height: min(150vw, 640px);
-  }
-  .motion #tour .device {
-    position: absolute;
-    top: 220px;
-    left: 50%;
-    height: calc(100svh - 240px);
-    margin-left: calc((100svh - 240px) * -9 / 38.8);
-  }
-  .motion .steps {
+  .cta small br {
     display: none;
   }
-  #more ul {
-    grid-template-columns: 1fr 1fr;
-    gap: 36px 16px;
-    margin-top: 40px;
+  .motion #more .pin {
+    padding-top: 70px;
+    gap: 26px;
   }
-  #more li:last-child {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc(50% - 8px);
+  .hero .still {
+    top: 110px;
+    right: 50%;
+    translate: 50% 0;
+  }
+  header nav a:not(.quick) {
+    display: none;
+  }
+  .motion #tour .pin,
+  .motion #proof .pin {
+    align-items: start;
+    padding-top: 100px;
+  }
+  .word h2 {
+    font-size: clamp(5rem, 26vw, 8rem);
+  }
+  .word p {
+    margin-top: 30px;
+  }
+  .motion .stage > * {
+    left: 50%;
+    top: 58%;
+    width: 74vw;
+  }
+  .motion .stage .typed {
+    margin-top: -1.5svh;
+  }
+  .motion .stage .draft {
+    left: 50%;
+    top: 66%;
+    width: 80vw;
+  }
+  #talk li {
+    padding: 14px 22px;
   }
   #more img {
     border-width: 4px;
-    border-radius: 24px;
-  }
-  .phone {
-    padding: 6px;
-    border-radius: 36px;
-  }
-  .screen {
-    border-radius: 30px;
-  }
-  #proof .pin {
-    align-items: start;
-    padding-top: 72px;
-    min-height: 780px;
-  }
-  .motion #proof .pin {
-    min-height: 0;
-  }
-  #proof canvas {
-    mask-image: linear-gradient(#0003 32%, #000 42%);
-  }
-  .count {
-    margin: 18px 0 6px;
+    border-radius: 26px;
   }
   .qr {
     display: none;
