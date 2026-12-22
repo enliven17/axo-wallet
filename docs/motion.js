@@ -1,7 +1,7 @@
 // Without GSAP or with reduced motion the page falls back to the static layout.
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
-if (!window.gsap || !window.ScrollTrigger) root.classList.remove("motion");
+if (!window.gsap || !window.ScrollTrigger || !window.Lenis) root.classList.remove("motion");
 const moving = root.classList.contains("motion");
 
 // One dot per signature byte. The first 64 are what an Ed25519 signature has.
@@ -78,6 +78,12 @@ new ResizeObserver(layoutDots).observe(proof);
 
 if (moving) {
   gsap.registerPlugin(ScrollTrigger);
+  // Turns wheel notches into one continuous glide. Touch keeps its native momentum.
+  const lenis = new Lenis({ lerp: 0.075, anchors: true });
+  lenis.on("scroll", ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+  buildHero();
   playSplash();
   buildStory();
 
@@ -91,18 +97,15 @@ if (moving) {
     },
   });
 
-  const track = $("#more ul");
-  gsap.to(track, {
-    x: () => -Math.max(0, track.scrollWidth - track.clientWidth),
-    ease: "none",
-    scrollTrigger: {
-      trigger: "#more",
-      start: "top top",
-      end: "bottom bottom",
-      scrub: 0.5,
-      invalidateOnRefresh: true,
-    },
-  });
+  // The screens arrive as an open fan and line up.
+  gsap.utils.toArray("#more li").forEach((el, i) =>
+    gsap.from(el, {
+      y: 90 + Math.abs(i - 2) * 70,
+      rotation: (i - 2) * 5,
+      ease: "power1.out",
+      scrollTrigger: { trigger: "#more ul", start: "top 95%", end: "top 25%", scrub: 0.5 },
+    }),
+  );
 
   gsap.from("#mascot", {
     yPercent: 75,
@@ -154,14 +157,31 @@ function playSplash() {
     )
     .to(".splash .ground", { opacity: 0, duration: 0.8 }, "fly+=0.2")
     .from(".intro > *", { opacity: 0, y: 28, duration: 0.7, stagger: 0.07 }, "fly+=0.45")
-    .from(".phone", { opacity: 0, y: 120, duration: 1 }, "fly+=0.35");
+    .from(".hero .phone", { opacity: 0, y: 120, duration: 1 }, "fly+=0.35");
+}
+
+function buildHero() {
+  gsap.set(".hero .phone", { rotation: 5, rotationY: -14, rotationX: 5 });
+  if (!matchMedia("(hover: hover)").matches) return;
+  const to = (el, prop) => gsap.quickTo(el, prop, { duration: 0.8, ease: "power2" });
+  const turn = to(".hero .phone", "rotationY");
+  const tip = to(".hero .phone", "rotationX");
+  $(".hero").addEventListener(
+    "pointermove",
+    (e) => {
+      const x = e.clientX / innerWidth - 0.5;
+      turn(-14 + x * 16);
+      tip(5 - (e.clientY / innerHeight - 0.5) * 10);
+    },
+    { passive: true },
+  );
 }
 
 function buildStory() {
   const TEXT = "Send 5 XLM to Alex";
   const typed = $(".typed");
   const hint = $(".composer em");
-  const code = $(".card code");
+  const code = $("#tour code");
   const address = code.textContent.trim();
   code.replaceChildren(
     ...address.match(/.{1,4}/g).map((part) => {
@@ -175,13 +195,13 @@ function buildStory() {
 
   // Discrete states follow the playhead, so scrolling back undoes them.
   function sync(t) {
-    const n = t > 33 ? 0 : Math.round(clamp((t - 19) / 12) * TEXT.length);
+    const n = t > 19 ? 0 : Math.round(clamp((t - 3) / 14) * TEXT.length);
     typed.textContent = TEXT.slice(0, n);
     hint.hidden = n > 0;
-    const lit = clamp((t - 51) / 14) * parts.length;
+    const lit = clamp((t - 37) / 14) * parts.length;
     parts.forEach((el, i) => el.classList.toggle("lit", i < lit));
-    $(".card").classList.toggle("sent", t > 87);
-    const now = t < 10 ? -1 : t < 45 ? 0 : t < 70 ? 1 : 2;
+    $("#tour .card").classList.toggle("sent", t > 73);
+    const now = t < 31 ? 0 : t < 56 ? 1 : 2;
     links.forEach((el, i) => {
       el.classList.toggle("now", i === now);
       if (i === now) el.setAttribute("aria-current", "step");
@@ -197,7 +217,7 @@ function buildStory() {
         defaults: { ease: "power2.out" },
         onUpdate: () => sync(tl.time()),
         scrollTrigger: {
-          trigger: ".hero",
+          trigger: "#tour",
           start: "top top",
           end: "bottom bottom",
           scrub: 0.5,
@@ -210,58 +230,32 @@ function buildStory() {
         tl.to(el, { autoAlpha: 0, y: -50, duration: 4, ease: "power2.in" }, at);
 
       tl.fromTo(
-        ".device",
-        small
-          ? { y: () => innerHeight * 0.27, rotation: 0 }
-          : { rotationY: -20, rotationX: 8, rotation: 5 },
-        { y: 0, rotationY: 0, rotationX: 0, rotation: 0, duration: 14, ease: "none" },
-        0,
-      );
-      leave(words[0], 4);
-      tl.fromTo(".chat", { yPercent: 101 }, { yPercent: 0, duration: 7 }, 8);
-      tl.fromTo(".steps", { autoAlpha: 0 }, { autoAlpha: 1, duration: 3 }, 13);
-
-      enter(words[1], 9);
-      tl.fromTo(
         ".log .bubble",
         { autoAlpha: 0, y: 160, scale: 0.9 },
         { autoAlpha: 1, y: 0, scale: 1, duration: 4 },
-        33,
+        19,
       );
-      tl.fromTo(".reply", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 3 }, 38);
-      tl.fromTo(".card", { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, duration: 5 }, 40);
-      leave(words[1], 42);
+      tl.fromTo(".reply", { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 3 }, 24);
+      tl.fromTo("#tour .card", { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, duration: 5 }, 26);
+      leave(words[0], 28);
 
-      enter(words[2], 46);
+      enter(words[1], 32);
       if (!small) {
-        tl.to(".device", { scale: 1.16, duration: 6, ease: "power2.inOut" }, 46);
-        tl.to(".device", { scale: 1, duration: 6, ease: "power2.inOut" }, 67);
+        tl.to("#tour .device", { scale: 1.16, duration: 6, ease: "power2.inOut" }, 32);
+        tl.to("#tour .device", { scale: 1, duration: 6, ease: "power2.inOut" }, 53);
       }
-      leave(words[2], 67);
+      leave(words[1], 53);
 
-      enter(words[3], 71);
-      tl.fromTo(".fill", { scaleX: 0 }, { scaleX: 1, duration: 12, ease: "none" }, 75);
+      enter(words[2], 57);
+      tl.fromTo("#tour .fill", { scaleX: 0 }, { scaleX: 1, duration: 12, ease: "none" }, 61);
       tl.fromTo(
         ".ring",
         { scale: 0.3, opacity: 0.9 },
         { scale: 3.2, opacity: 0, duration: 11, immediateRender: false },
-        87,
+        73,
       );
-      tl.set({}, {}, 100);
+      tl.set({}, {}, 86);
       sync(0);
     },
   );
-
-  if (matchMedia("(hover: hover)").matches) {
-    const turn = gsap.quickTo(".phone", "rotationY", { duration: 0.7, ease: "power2" });
-    const tip = gsap.quickTo(".phone", "rotationX", { duration: 0.7, ease: "power2" });
-    $(".hero").addEventListener(
-      "pointermove",
-      (e) => {
-        turn((e.clientX / innerWidth - 0.5) * 12);
-        tip((0.5 - e.clientY / innerHeight) * 8);
-      },
-      { passive: true },
-    );
-  }
 }

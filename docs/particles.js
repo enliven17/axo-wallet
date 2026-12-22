@@ -1,6 +1,6 @@
 // Both the diffuse light and the grains follow one travelling surface.
 const canvas = document.querySelector(".art canvas");
-const hero = canvas.closest(".hero");
+const hero = canvas.closest(".flow");
 const gl = canvas.getContext("webgl", {
   alpha: false,
   antialias: false,
