@@ -34,7 +34,7 @@ async function start() {
 
   // The word shapes are drawn with the page font, but never wait long for it.
   await Promise.race([
-    document.fonts.load("700 100px M", "5 XLM 2,420"),
+    document.fonts.load("700 100px M", "64 2,420"),
     new Promise((done) => setTimeout(done, 1500)),
   ]);
   buildField();
@@ -137,7 +137,8 @@ function buildTour() {
   tl.to(".typed", { opacity: 0, scale: 0.8, duration: 3 }, 21);
   enter(1, 28);
   tl.fromTo(".draft", { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 4 }, 33);
-  tl.to(".draft", { autoAlpha: 0, y: -40, duration: 3 }, 52);
+  tl.to(".draft", { autoAlpha: 0, y: -40, duration: 3 }, 50);
+  tl.fromTo(".done", { autoAlpha: 0 }, { autoAlpha: 1, duration: 3 }, 90);
   leave(1, 52);
   enter(2, 59);
   leave(2, 82);
@@ -211,9 +212,14 @@ function buildMarquee(lenis) {
 // ---------------------------------------------------------------- the light
 function buildField() {
   const { shapes, word, face } = field;
+  const canvas = $("#field");
+  const stage = $(".stage");
   const plain = (buffer) => ({ buffer });
   const axo = { buffer: face(FACE), eyes: true };
   const wave = plain(shapes.wave());
+
+  const PHONE = [0.36, -0.03, 1.2];
+  const PHONE_SMALL = [0, -0.25, 0.83];
 
   // Each scene holds its shape over a stretch of the page and morphs in between.
   // big and small are [x, y, scale]: clip space, with scale in half viewport heights.
@@ -221,10 +227,10 @@ function buildField() {
   const scenes = [
     { shape: plain(shapes.dust()), big: [0, 0, 1], small: [0, 0, 1], light: 0.5 },
     { shape: axo, big: [0.46, 0.02, 0.7], small: [0, 0.34, 0.42], light: 1, on: ["top", 0, 0.3] },
-    { shape: plain(shapes.bubble()), big: [0.4, 0, 0.66], small: [0, -0.16, 0.42], light: 1, on: ["#tour", -0.04, 0.21] },
-    { shape: plain(word("5 XLM")), big: [0.46, 0.14, 0.54], small: [0, 0, 0.42], light: 1, on: ["#tour", 0.31, 0.52] },
-    { shape: plain(shapes.print()), big: [0.4, 0, 1], small: [0, -0.2, 0.8], light: 1, on: ["#tour", 0.61, 0.82] },
-    { shape: plain(shapes.check()), big: [0.4, 0, 0.92], small: [0, -0.2, 0.62], light: 1, on: ["#tour", 0.9, 1.04] },
+    { shape: plain(shapes.ask()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", -0.04, 0.21] },
+    { shape: plain(shapes.review()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", 0.31, 0.52] },
+    { shape: plain(shapes.print()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", 0.61, 0.82] },
+    { shape: plain(shapes.check()), big: PHONE, small: PHONE_SMALL, light: 1, on: ["#tour", 0.9, 1.04] },
     { shape: wave, big: [0, 0, 1], small: [0, 0, 0.8], light: 0.55, on: ["#talk"] },
     { shape: plain(word("64")), big: [0.42, 0, 0.42], small: [0, -0.2, 0.26], light: 1, on: ["#proof", -0.05, 0.25] },
     { shape: plain(word("2,420")), big: [0.48, 0, 0.7], small: [0, -0.2, 0.44], light: 1, on: ["#proof", 0.6, 1.05] },
@@ -336,20 +342,33 @@ function buildField() {
     const swing = 0.16 + 0.4 * facing;
     const box = $("#tour").getBoundingClientRect();
     const signing = clamp((-box.top / (box.height - innerHeight) - 0.65) / 0.14);
+    const turn = [
+      look.x * swing + Math.sin(time * 0.5) * 0.07,
+      look.y * -swing * 0.6 + Math.cos(time * 0.4) * 0.04,
+    ];
+    // The text on the phone gets the same camera as the grains around it.
+    const unit = (place[2] * canvas.clientHeight) / 2;
+    const shown = clamp(Math.min(pos - 1.6, 5.3 - pos) * 4);
+    stage.style.visibility = shown ? "" : "hidden";
+    if (shown) {
+      const x = ((place[0] + 1) / 2) * canvas.clientWidth;
+      const y = ((1 - place[1]) / 2) * canvas.clientHeight;
+      stage.style.opacity = shown;
+      stage.style.setProperty("--b", `${unit / 400}px`);
+      stage.style.transform = `translate(${x}px, ${y}px) perspective(${unit * 3.2}px) rotateX(${turn[1]}rad) rotateY(${turn[0]}rad)`;
+    }
     field.draw({
       from: from.shape,
       to: to.shape,
       mixer,
       place,
-      light: mix(from.light, to.light, soft),
+      // on phones the grains cross the text on their way, so they dim
+      light: mix(from.light, to.light, soft) * (small ? 1 - 0.7 * Math.sin(Math.PI * soft) : 1),
       time,
       // the reader line runs down the fingerprint; 2 keeps it off
-      scan: pos > 3.6 && pos < 4.5 && signing > 0 ? 0.85 - signing * 1.7 : 2,
+      scan: pos > 3.6 && pos < 4.5 && signing > 0 ? 0.72 - signing * 1.44 : 2,
       eye: [look.x * 0.07 * facing, look.y * 0.07 * facing, eye.open],
-      turn: [
-        look.x * swing + Math.sin(time * 0.5) * 0.07,
-        look.y * -swing * 0.6 + Math.cos(time * 0.4) * 0.04,
-      ],
+      turn,
       mouse: [cursor.x, cursor.y, mouse.power],
     });
   });

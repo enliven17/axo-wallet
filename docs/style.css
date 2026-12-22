@@ -295,51 +295,76 @@ footer {
   visibility: hidden;
 }
 .word h2 {
-  font-size: clamp(5rem, 15vw, 15rem);
-  line-height: 0.95;
-  letter-spacing: -0.07em;
+  font-size: clamp(3rem, 6vw, 6rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
 }
 .word p {
-  margin-top: clamp(30px, 4.6vw, 66px);
+  margin-top: 22px;
   font-size: clamp(1.15rem, 1.7vw, 1.6rem);
 }
-/* sits on the shape the light draws: 0.4 of the way from the centre to the edge */
+/* motion.js lays this over the phone; --b is one unit of the board field.js draws it on */
+.motion .stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
 .motion .stage > * {
   position: absolute;
-  left: calc(50% + 20vw);
-  top: 50%;
-  width: min(36vw, 50svh);
   translate: -50% -50%;
   text-align: center;
+  white-space: nowrap;
 }
-.motion .stage .typed {
-  margin-top: -2.6svh;
-  font-size: clamp(1.3rem, 2.1vw, 2.2rem);
+.stage .typed {
+  left: calc(var(--b) * 9);
+  top: calc(var(--b) * -131);
+  font-size: calc(var(--b) * 17);
   font-weight: 600;
 }
-.motion .stage .draft {
-  left: calc(50% + 23vw);
-  top: 63%;
-  width: min(34vw, 460px);
-}
-.draft {
+.stage .draft {
+  top: calc(var(--b) * 18);
+  height: calc(var(--b) * 436);
   color: #aab2c1;
-  font-size: 1.3rem;
+  font-size: calc(var(--b) * 17);
+}
+.draft b {
+  display: block;
+  margin-top: calc(var(--b) * 22);
+  color: #fafbff;
+  font-size: calc(var(--b) * 46);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
 }
 .draft code {
   display: block;
-  margin-top: 14px;
-  font-size: clamp(0.95rem, 1.25vw, 1.2rem);
-  line-height: 1.7;
-  letter-spacing: 0.02em;
+  width: 14.5ch;
+  margin: calc(var(--b) * 18) auto 0;
+  font-size: calc(var(--b) * 17);
+  line-height: 1.55;
+  letter-spacing: 0;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
 .draft code span {
-  color: #3f4857;
+  color: #687284;
   transition: color 0.25s;
 }
 .draft code .lit {
   color: #a5eaff;
+}
+.draft > span {
+  position: absolute;
+  inset: auto 0 0;
+  color: #fafbff;
+  font-weight: 600;
+  line-height: calc(var(--b) * 44);
+}
+.stage .done {
+  top: calc(var(--b) * 88);
+  font-size: calc(var(--b) * 22);
+  font-weight: 600;
 }
 .steps {
   display: none;
@@ -522,23 +547,10 @@ footer {
     padding-top: 100px;
   }
   .word h2 {
-    font-size: clamp(5rem, 26vw, 8rem);
+    font-size: 3.2rem;
   }
   .word p {
-    margin-top: 30px;
-  }
-  .motion .stage > * {
-    left: 50%;
-    top: 58%;
-    width: 74vw;
-  }
-  .motion .stage .typed {
-    margin-top: -1.5svh;
-  }
-  .motion .stage .draft {
-    left: 50%;
-    top: 66%;
-    width: 80vw;
+    margin-top: 12px;
   }
   #talk li {
     padding: 14px 22px;

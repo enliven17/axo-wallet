@@ -8,7 +8,7 @@ function createField(canvas) {
     premultipliedAlpha: true,
   });
   if (!gl) return null;
-  const COUNT = innerWidth > 800 ? 42000 : 17000;
+  const COUNT = innerWidth > 800 ? 28000 : 12000;
 
   const vertex = `
 precision highp float;
@@ -27,17 +27,18 @@ float inEye(vec2 p){
 }
 void main(){
   float e = smoothstep(seed.x * .4, .6 + seed.x * .4, mixer);
-  float fly = sin(3.14159 * e);
+  // grains that keep their place do not take off
+  float fly = sin(3.14159 * e) * min(1., distance(a, b) * 5.);
   vec3 p = mix(a, b, e);
   float t = time * .5;
   vec3 drift = vec3(
     sin(p.y * 5. + t + seed.y * 6.28),
     cos(p.x * 4. - t * 1.2 + seed.z * 6.28),
     sin(p.x * 3. + p.y * 3. + t));
-  p += drift * (.008 + .012 * seed.w);
+  p += drift * (.003 + .007 * seed.w);
   float spin = fly * (1.5 + seed.y * 2.);
   p.xz = mat2(cos(spin), -sin(spin), sin(spin), cos(spin)) * p.xz;
-  p += (seed.yzw - .5) * fly * vec3(1.5, 1.2, 1.4);
+  p += (seed.yzw - .5) * fly * vec3(.7, .6, .7);
 
   p.xz = mat2(cos(turn.x), -sin(turn.x), sin(turn.x), cos(turn.x)) * p.xz;
   p.yz = mat2(cos(turn.y), -sin(turn.y), sin(turn.y), cos(turn.y)) * p.yz;
@@ -57,7 +58,7 @@ void main(){
   color = mix(color, vec3(.62, 1., 1.), smoothstep(.05, -.05, scan - p.y) * step(-1.4, scan) * step(scan, 1.2) * .55);
   color += band * vec3(.5, .9, 1.);
   float glint = .7 + .3 * sin(time * 2. + seed.y * 40.);
-  tint = color * light * glint * (.6 + .5 * depth * seed.w) * (1. + near) * (1. - hidden);
+  tint = color * light * glint * (.6 + .5 * depth * seed.w) * (1. + near) * (1. - hidden) * (1. - .65 * fly);
   gl_PointSize = px * dpr * (1.7 + 2.1 * seed.w * seed.w) * depth * (1. + .5 * fly);
   gl_Position = vec4(q.x / aspect, q.y, 0., 1.);
 }`;
@@ -119,7 +120,7 @@ void main(){
   }
 
   // Samples whatever `draw` paints on a 2:1.4 board where x runs from -1 to 1.
-  function drawn(draw, thick = 0.07) {
+  function sampler(draw, thick = 0.07) {
     const W = 800;
     const H = 560;
     const board = document.createElement("canvas");
@@ -134,15 +135,40 @@ void main(){
     for (let i = 0; i < W * H; i++)
       // a lighter paint gets proportionally fewer grains
       if (Math.random() * 255 < alpha[i * 4 + 3]) hits.push(i);
-    return fill(() => {
+    return () => {
       const hit = hits[(Math.random() * hits.length) | 0];
       return [
         (((hit % W) + Math.random()) / W) * 2 - 1,
         ((H / 2 - Math.floor(hit / W) - Math.random()) / W) * 2,
         rand(thick),
       ];
-    });
+    };
   }
+  const drawn = (draw, thick) => fill(sampler(draw, thick));
+
+  // The phone's frame is the same grains in every step, so only its screen changes.
+  let frame;
+  function phone(screen) {
+    if (!frame) {
+      const edge = sampler((ctx) => {
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.roundRect(-125, -260, 250, 520, 40);
+        ctx.moveTo(-22, -236);
+        ctx.lineTo(22, -236);
+        ctx.stroke();
+      }, 0.03);
+      frame = Array.from({ length: Math.round(COUNT * 0.55) }, edge);
+    }
+    const inside = sampler(screen, 0.02);
+    return fill((i) => frame[i] || inside());
+  }
+  const box = (ctx, ...rect) => {
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(...rect);
+    ctx.stroke();
+  };
   const word = (text) =>
     drawn((ctx) => {
       ctx.font = "700 100px M, sans-serif";
@@ -185,20 +211,19 @@ void main(){
           bell() * 0.7,
         ];
       }),
-    bubble: () =>
-      drawn((ctx) => {
-        const p = new Path2D();
-        p.roundRect(-385, -200, 770, 340, 110);
-        const tail = new Path2D("M150 130 L290 225 L270 110 Z");
-        ctx.globalAlpha = 0.07;
-        ctx.fill(p);
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = 20;
-        ctx.stroke(p);
-        ctx.fill(tail);
-      }, 0.1),
+    ask: () =>
+      phone((ctx) => {
+        box(ctx, -88, -160, 194, 58, [26, 26, 6, 26]);
+        box(ctx, -106, 196, 212, 40, 20);
+      }),
+    review: () =>
+      phone((ctx) => {
+        box(ctx, -106, -200, 212, 260, 24);
+        box(ctx, -106, 192, 212, 44, 16);
+      }),
     print: () =>
-      drawn((ctx) => {
+      phone((ctx) => {
+        ctx.scale(0.5, 0.5);
         // nested arches with legs, cut to a fingertip, with a few breaks in the ridges
         ctx.beginPath();
         ctx.ellipse(0, 0, 188, 250, 0, 0, 7);
@@ -228,9 +253,11 @@ void main(){
           ctx.lineTo(x + dx / 2, y + dy / 2);
           ctx.stroke();
         }
-      }, 0.05),
+      }),
     check: () =>
-      drawn((ctx) => {
+      phone((ctx) => {
+        ctx.translate(0, -30);
+        ctx.scale(0.32, 0.32);
         ctx.lineWidth = 26;
         ctx.beginPath();
         ctx.arc(0, 0, 250, 0, 7);
@@ -241,7 +268,7 @@ void main(){
         ctx.lineTo(-30, 92);
         ctx.lineTo(128, -88);
         ctx.stroke();
-      }, 0.1),
+      }),
   };
 
   let ratio = 1;
